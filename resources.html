@@ -171,59 +171,116 @@
     .page-action:hover { background: #2c2b28; }
     .page-action:active { transform: scale(0.97); }
 
-    /* ---------- 卡片墙 ---------- */
+    /* ---------- Cover Flow：iPod 式景深卡组 ---------- */
     .cards {
+      position: relative;
       background: var(--bg);
-      padding: clamp(2.5rem, 6vw, 4.5rem) var(--margin) var(--section);
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--gutter);
+      height: clamp(29rem, 46vw, 39rem);
+      padding: clamp(1rem, 3vw, 2rem) 0;
+      overflow: hidden;
+      perspective: 1400px;
+      perspective-origin: 50% 45%;
+      touch-action: pan-y;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      outline-offset: -4px;
     }
+    .cards.dragging { cursor: grabbing; }
     .card {
-      display: flex; flex-direction: column; gap: 0.7rem;
+      position: absolute; top: 50%; left: 50%;
+      width: clamp(212px, 23vw, 300px);
+      height: clamp(292px, 33vw, 372px);
+      margin: 0; padding: 1.35rem;
+      display: flex; flex-direction: column; gap: 0.6rem;
       background: var(--surface);
-      padding: 1.5rem;
+      border: 1px solid rgba(10, 10, 10, 0.07);
+      box-shadow: 0 18px 48px rgba(10, 10, 10, 0.22);
       text-decoration: none;
-      transition: background-color var(--t-hover) ease, transform var(--t-hover) var(--ease-out);
-      animation: cardIn 550ms var(--ease-out) backwards;
-      animation-delay: var(--d, 0ms);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+      -webkit-user-drag: none;
+      transition: background-color var(--t-hover) ease, box-shadow var(--t-hover) ease;
     }
-    .card:hover { background: var(--surface-hover); transform: translateY(-4px); }
-    .card:active { transform: translateY(-1px) scale(0.99); }
-    .card:hover:active { transform: translateY(-2px) scale(0.995); }
-    @keyframes cardIn {
-      from { opacity: 0; transform: translateY(18px); }
+    .card::after {
+      content: attr(data-initial);
+      position: absolute; right: -0.08em; bottom: -0.3em;
+      font-family: var(--font-display); font-size: 12rem; font-weight: 600;
+      line-height: 1; color: rgba(10, 10, 10, 0.06);
+      pointer-events: none;
     }
+    .card.is-active {
+      background: #dad5cc;
+      box-shadow: 0 28px 72px rgba(10, 10, 10, 0.3);
+    }
+    .card:hover { background: var(--surface-hover); }
 
-    .card-top { display: flex; align-items: center; gap: 0.75rem; }
+    .card-top { display: flex; align-items: center; gap: 0.75rem; position: relative; z-index: 1; }
     .mono {
-      width: 3rem; height: 3rem; flex: none;
+      width: 2.7rem; height: 2.7rem; flex: none;
       display: grid; place-items: center;
       background: var(--ink); color: var(--bg);
       font-family: var(--font-display);
-      font-size: 1.5rem; font-weight: 600;
+      font-size: 1.4rem; font-weight: 600;
     }
     .card-github .mono { background: var(--accent); color: var(--accent-ink); }
-    .badge { font-size: var(--step-small); color: var(--muted); margin-left: auto; }
+    .badge { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
 
     .card-name {
+      position: relative; z-index: 1;
       font-family: var(--font-display);
-      font-size: 1.35rem; font-weight: 600;
+      font-size: 1.2rem; font-weight: 600;
       line-height: 1.2; letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
     }
-    .card:hover .card-name { text-decoration: underline; text-underline-offset: 0.2em; }
-    .card-desc { line-height: 1.55; }
+    .card.is-active:hover .card-name { text-decoration: underline; text-underline-offset: 0.2em; }
+    .card-desc {
+      position: relative; z-index: 1;
+      font-size: var(--step-small); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
     .card-reason {
-      color: var(--muted); line-height: 1.55;
+      position: relative; z-index: 1;
+      display: none;
+      color: var(--muted); font-size: var(--step-small); line-height: 1.5;
+    }
+    .card.is-active .card-reason {
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .card-tags { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; }
-    .card-tags span { font-size: var(--step-small); color: var(--muted); }
+    .card-tags {
+      position: relative; z-index: 1;
+      display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem;
+      overflow: hidden; max-height: 3.2em;
+    }
+    .card-tags span { font-size: 0.75rem; color: var(--muted); }
     .card-meta {
-      margin-top: auto; padding-top: 0.5rem;
-      display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem;
+      position: relative; z-index: 1;
+      margin-top: auto; padding-top: 0.4rem;
+      display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem;
+      font-size: 0.75rem; color: var(--muted);
+    }
+
+    .cf-hud {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 1rem;
+      padding: 0 var(--margin) clamp(2.5rem, 6vw, 4.5rem);
       font-size: var(--step-small); color: var(--muted);
     }
+    .cf-hud[hidden] { display: none; }
+    .cf-hud-left { display: flex; align-items: center; gap: 0.75rem; }
+    .cf-nav {
+      width: 2.2rem; height: 2.2rem;
+      display: grid; place-items: center;
+      background: var(--surface); color: var(--ink);
+      border: none; cursor: pointer;
+      font-family: var(--font-text); font-size: 1rem;
+      transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
+    }
+    .cf-nav:hover { background: var(--surface-hover); }
+    .cf-nav:active { transform: scale(0.92); }
+    .cf-pos { font-variant-numeric: tabular-nums; }
 
     .empty {
       padding: 0 var(--margin) var(--section);
@@ -299,8 +356,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .card { animation: none; }
-      .card:hover { transform: none; }
+      .card, .cf-nav { transition: none; }
     }
 
     /* ---------- phone ---------- */
@@ -310,12 +366,12 @@
       .page-note { max-width: 100%; }
       .searchbar { flex-direction: column; gap: 0.5rem; max-width: none; }
       .count { align-self: flex-end; }
-      .cards { grid-template-columns: minmax(0, 1fr); padding-top: 2rem; gap: 1rem; }
+      .cards { height: 30rem; perspective: 900px; }
+      .card { width: min(68vw, 290px); height: 300px; padding: 1.1rem; }
+      .card::after { font-size: 8rem; }
+      .cf-hud { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
       .band img { height: 56svh; }
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
-    }
-    @media (min-width: 48em) and (max-width: 64em) {
-      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -344,7 +400,15 @@
       </noscript>
     </section>
 
-    <section class="cards" id="grid" aria-label="资源卡片"></section>
+    <section class="cards" id="grid" aria-label="资源卡片，拖动切换，方向键选择" tabindex="0"></section>
+    <div class="cf-hud" id="cf-hud" hidden>
+      <div class="cf-hud-left">
+        <button class="cf-nav" id="cf-prev" type="button" aria-label="上一个资源">←</button>
+        <button class="cf-nav" id="cf-next" type="button" aria-label="下一个资源">→</button>
+        <span class="cf-pos nums" id="cf-pos" aria-live="polite"></span>
+      </div>
+      <span class="cf-hint">拖动卡片切换 · 点击中间卡片打开</span>
+    </div>
     <div class="empty" id="empty" hidden>没找到。换个词试试，或者 <button type="button" id="clear">清掉所有筛选</button>。</div>
     <div class="build-hint" id="build-hint" hidden>资源数据还没生成：双击网站文件夹里的 <strong>build.bat</strong>，再刷新这个页面。</div>
 
@@ -496,6 +560,150 @@
           }
         }
 
+        /* —— Cover Flow 引擎：位置是连续量，卡片变换按位置线性映射 —— */
+        var cfCards = [];
+        var pos = 0, vel = 0, mode = 'idle';
+        var step = 150, raf = 0, lastTs = 0;
+        var snapFrom = 0, snapTo = 0, snapStart = 0, snapDur = 0;
+        var drag = null, suppressClick = false;
+        var cfHud = document.getElementById('cf-hud');
+        var cfPos = document.getElementById('cf-pos');
+
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function measure() { step = clamp(window.innerWidth * 0.17, 110, 230); }
+        function wrapIndex(v, n) { return ((v % n) + n) % n; }
+        /* 首尾相接，始终把卡组铺满视野两侧 */
+        function offsetOf(i, n) {
+          var off = i - pos;
+          if (off > n / 2) off -= n;
+          else if (off < -n / 2) off += n;
+          return off;
+        }
+
+        function layout() {
+          var n = cfCards.length;
+          var active = n ? wrapIndex(Math.round(pos), n) : -1;
+          for (var i = 0; i < n; i++) {
+            var off = offsetOf(i, n), a = Math.abs(off), c = cfCards[i];
+            if (a > 5) { c.style.display = 'none'; continue; }
+            c.style.display = '';
+            var ry = clamp(off * 48, -70, 70);
+            var tx = off * step;
+            var tz = -a * 80;
+            var ty = off * 20;
+            var rz = clamp(off * -2.4, -12, 12);
+            c.style.transform =
+              'translate(-50%, -50%) translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) +
+              'px,' + tz.toFixed(2) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
+            c.style.opacity = String(clamp(1 - a * 0.14, 0.06, 1));
+            c.style.zIndex = String(100 - Math.round(a * 10));
+            c.style.pointerEvents = a < 2.6 ? 'auto' : 'none';
+            c.classList.toggle('is-active', active === i);
+          }
+          cfPos.textContent = (n ? active + 1 : 0) + ' / ' + n;
+        }
+
+        function stop() {
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0; mode = 'idle'; vel = 0;
+        }
+
+        function frame(ts) {
+          var dt = Math.min(ts - lastTs, 34); lastTs = ts;
+          if (mode === 'inertia') {
+            pos += vel * dt;
+            var dec = 0.00011; /* 匀减速：速度按固定速率衰减到 0 */
+            if (vel > 0) vel = Math.max(0, vel - dec * dt);
+            else vel = Math.min(0, vel + dec * dt);
+            if (vel === 0) {
+              snapFrom = pos; snapTo = Math.round(pos);
+              snapStart = ts; snapDur = reduce ? 0 : 190;
+              if (snapDur) mode = 'snap'; else { pos = snapTo; mode = 'idle'; }
+            }
+          } else if (mode === 'snap') {
+            var t = clamp((ts - snapStart) / snapDur, 0, 1);
+            pos = snapFrom + (snapTo - snapFrom) * t; /* 线性补间 */
+            if (t === 1) { pos = snapTo; mode = 'idle'; }
+          }
+          layout();
+          raf = mode === 'idle' ? 0 : requestAnimationFrame(frame);
+        }
+
+        function goTo(i) {
+          var n = cfCards.length;
+          if (!n) return;
+          stop();
+          var delta = i - wrapIndex(Math.round(pos), n);
+          if (delta > n / 2) delta -= n;
+          else if (delta < -n / 2) delta += n;
+          var to = Math.round(pos) + delta; /* 走最短路径，位置可越过首尾无缝循环 */
+          if (reduce) { pos = to; layout(); return; }
+          snapFrom = pos; snapTo = to; snapStart = performance.now();
+          snapDur = clamp(Math.abs(to - pos) * 200, 220, 620);
+          lastTs = snapStart;
+          mode = 'snap';
+          raf = requestAnimationFrame(frame);
+        }
+
+        /* 拖动：位置随指针线性移动，松手后凭速度进入惯性 */
+        grid.addEventListener('pointerdown', function (ev) {
+          if (!cfCards.length || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+          stop();
+          suppressClick = false;
+          drag = { id: ev.pointerId, x0: ev.clientX, x: ev.clientX, t: performance.now(), moved: false, v: 0 };
+          grid.setPointerCapture(ev.pointerId);
+          grid.classList.add('dragging');
+        });
+        grid.addEventListener('pointermove', function (ev) {
+          if (!drag || ev.pointerId !== drag.id) return;
+          var now = performance.now();
+          var dx = ev.clientX - drag.x;
+          var dt = Math.max(now - drag.t, 1);
+          if (Math.abs(ev.clientX - drag.x0) > 4) drag.moved = true;
+          pos -= dx / step;
+          drag.v = drag.v * 0.55 + (-(dx / step) / dt) * 0.45;
+          drag.x = ev.clientX; drag.t = now;
+          layout();
+        });
+        function endDrag(ev) {
+          if (!drag || ev.pointerId !== drag.id) return;
+          var moved = drag.moved;
+          var v = performance.now() - drag.t > 90 ? 0 : drag.v;
+          drag = null;
+          grid.classList.remove('dragging');
+          try { grid.releasePointerCapture(ev.pointerId); } catch (err) {}
+          if (moved) {
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 80);
+            vel = clamp(v, -0.035, 0.035);
+            if (Math.abs(vel) < 0.00035) goTo(Math.round(pos));
+            else { mode = 'inertia'; lastTs = performance.now(); raf = requestAnimationFrame(frame); }
+          }
+        }
+        grid.addEventListener('pointerup', endDrag);
+        grid.addEventListener('pointercancel', endDrag);
+        grid.addEventListener('lostpointercapture', endDrag);
+
+        /* 键盘、横向滚轮、左右按钮 */
+        grid.addEventListener('keydown', function (ev) {
+          var i = Math.round(pos);
+          if (ev.key === 'ArrowRight') { ev.preventDefault(); goTo(i + 1); }
+          else if (ev.key === 'ArrowLeft') { ev.preventDefault(); goTo(i - 1); }
+          else if (ev.key === 'Home') { ev.preventDefault(); goTo(0); }
+          else if (ev.key === 'End') { ev.preventDefault(); goTo(cfCards.length - 1); }
+          else if (ev.key === 'Enter' && document.activeElement === grid && cfCards[wrapIndex(i, cfCards.length)]) {
+            window.open(cfCards[wrapIndex(i, cfCards.length)].href, '_blank', 'noopener');
+          }
+        });
+        grid.addEventListener('wheel', function (ev) {
+          if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+          ev.preventDefault();
+          goTo(Math.round(pos) + (ev.deltaX > 0 ? 1 : -1));
+        }, { passive: false });
+        document.getElementById('cf-prev').addEventListener('click', function () { goTo(Math.round(pos) - 1); });
+        document.getElementById('cf-next').addEventListener('click', function () { goTo(Math.round(pos) + 1); });
+        window.addEventListener('resize', function () { measure(); layout(); });
+
         /* —— 卡片 —— */
         function fmtStars(n) {
           return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
@@ -506,13 +714,19 @@
           if (text !== undefined) e.textContent = text;
           return e;
         }
-        function card(e, i) {
+        function card(e) {
           var a = el('a', 'card' + (e.type === 'github' ? ' card-github' : ''));
-          a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
-          a.style.setProperty('--d', Math.min(i * 45, 450) + 'ms');
+          var initial = (e.name || '?').charAt(0).toUpperCase();
+          a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false;
+          a.setAttribute('data-initial', initial);
+          a.addEventListener('click', function (ev) {
+            if (suppressClick) { ev.preventDefault(); return; }
+            var i = cfCards.indexOf(a);
+            if (i !== wrapIndex(Math.round(pos), cfCards.length)) { ev.preventDefault(); goTo(i); }
+          });
 
           var top = el('div', 'card-top');
-          top.appendChild(el('span', 'mono', e.name.charAt(0).toUpperCase()));
+          top.appendChild(el('span', 'mono', initial));
           top.appendChild(el('span', 'badge', e.type === 'github' ? 'GitHub 项目' : '网址'));
           a.appendChild(top);
 
@@ -546,13 +760,19 @@
             });
           }
 
+          stop();
           grid.innerHTML = '';
-          list.forEach(function (e, i) { grid.appendChild(card(e, i)); });
+          cfCards = [];
+          list.forEach(function (e) { var c = card(e); grid.appendChild(c); cfCards.push(c); });
+          pos = 0; vel = 0;
+          measure();
+          layout();
 
           countEl.textContent = list.length + ' 条';
           var none = list.length === 0;
           empty.hidden = !none;
           grid.style.display = none ? 'none' : '';
+          cfHud.hidden = none;
         }
 
         /* —— 搜索框：防抖 + / 聚焦 + Esc 清空 —— */
