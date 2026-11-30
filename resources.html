@@ -33,6 +33,10 @@
       --accent-ink: #ffffff;
       --on-dark: #dedad3;
       --on-dark-muted: #b5b0a6;
+      /* 卡片用偏冷的灰绿色，和暖米色背景拉开距离，但仍呼应主题色 */
+      --card-surface: #c8d3d0;
+      --card-hover: #bcc9c6;
+      --card-active: #b7c6c2;
 
       --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
       --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
@@ -193,8 +197,8 @@
       height: clamp(292px, 33vw, 372px);
       margin: 0; padding: 1.35rem;
       display: flex; flex-direction: column; gap: 0.6rem;
-      background: var(--surface);
-      border: 1px solid rgba(10, 10, 10, 0.07);
+      background: var(--card-surface);
+      border: 1px solid rgba(10, 10, 10, 0.1);
       box-shadow: 0 18px 48px rgba(10, 10, 10, 0.22);
       text-decoration: none;
       overflow: hidden;
@@ -212,10 +216,10 @@
       pointer-events: none;
     }
     .card.is-active {
-      background: #dad5cc;
+      background: var(--card-active);
       box-shadow: 0 28px 72px rgba(10, 10, 10, 0.3);
     }
-    .card:hover { background: var(--surface-hover); }
+    .card:hover { background: var(--card-hover); }
 
     .card-top { display: flex; align-items: center; gap: 0.75rem; position: relative; z-index: 1; }
     .mono {
@@ -566,6 +570,7 @@
         var step = 150, raf = 0, lastTs = 0;
         var snapFrom = 0, snapTo = 0, snapStart = 0, snapDur = 0;
         var drag = null, suppressClick = false;
+        var tiltRaf = 0;
         var cfHud = document.getElementById('cf-hud');
         var cfPos = document.getElementById('cf-pos');
 
@@ -594,7 +599,8 @@
             var rz = clamp(off * -2.4, -12, 12);
             c.style.transform =
               'translate(-50%, -50%) translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) +
-              'px,' + tz.toFixed(2) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
+              'px,' + tz.toFixed(2) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) +
+              'deg) rotateX(' + c._tx.toFixed(2) + 'deg) rotateY(' + c._ty.toFixed(2) + 'deg)';
             c.style.opacity = String(clamp(1 - a * 0.14, 0.06, 1));
             c.style.zIndex = String(100 - Math.round(a * 10));
             c.style.pointerEvents = a < 2.6 ? 'auto' : 'none';
@@ -602,6 +608,25 @@
           }
           cfPos.textContent = (n ? active + 1 : 0) + ' / ' + n;
         }
+
+        /* 悬停倾斜：朝指针方向最多 7°，移开后逐帧平滑回正 */
+        function tickTilt() {
+          var moving = false;
+          for (var i = 0; i < cfCards.length; i++) {
+            var c = cfCards[i];
+            if (!c._tx && !c._ty && !c._gtx && !c._gty) continue;
+            c._tx += (c._gtx - c._tx) * 0.16;
+            c._ty += (c._gty - c._ty) * 0.16;
+            if (Math.abs(c._gtx - c._tx) > 0.02 || Math.abs(c._gty - c._ty) > 0.02) {
+              moving = true;
+            } else {
+              c._tx = c._gtx; c._ty = c._gty;
+            }
+          }
+          layout();
+          tiltRaf = moving ? requestAnimationFrame(tickTilt) : 0;
+        }
+        function ensureTiltLoop() { if (!tiltRaf) tiltRaf = requestAnimationFrame(tickTilt); }
 
         function stop() {
           if (raf) cancelAnimationFrame(raf);
@@ -612,12 +637,12 @@
           var dt = Math.min(ts - lastTs, 34); lastTs = ts;
           if (mode === 'inertia') {
             pos += vel * dt;
-            var dec = 0.00011; /* 匀减速：速度按固定速率衰减到 0 */
+            var dec = 0.000045; /* 匀减速：速度按固定速率衰减到 0，滑行更久 */
             if (vel > 0) vel = Math.max(0, vel - dec * dt);
             else vel = Math.min(0, vel + dec * dt);
             if (vel === 0) {
               snapFrom = pos; snapTo = Math.round(pos);
-              snapStart = ts; snapDur = reduce ? 0 : 190;
+              snapStart = ts; snapDur = reduce ? 0 : 420;
               if (snapDur) mode = 'snap'; else { pos = snapTo; mode = 'idle'; }
             }
           } else if (mode === 'snap') {
@@ -639,7 +664,7 @@
           var to = Math.round(pos) + delta; /* 走最短路径，位置可越过首尾无缝循环 */
           if (reduce) { pos = to; layout(); return; }
           snapFrom = pos; snapTo = to; snapStart = performance.now();
-          snapDur = clamp(Math.abs(to - pos) * 200, 220, 620);
+          snapDur = clamp(Math.abs(to - pos) * 260, 320, 900);
           lastTs = snapStart;
           mode = 'snap';
           raf = requestAnimationFrame(frame);
@@ -650,6 +675,8 @@
           if (!cfCards.length || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
           stop();
           suppressClick = false;
+          cfCards.forEach(function (c) { c._gtx = 0; c._gty = 0; });
+          ensureTiltLoop();
           drag = { id: ev.pointerId, x0: ev.clientX, x: ev.clientX, t: performance.now(), moved: false, v: 0 };
           grid.setPointerCapture(ev.pointerId);
           grid.classList.add('dragging');
@@ -675,7 +702,7 @@
           if (moved) {
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 80);
-            vel = clamp(v, -0.035, 0.035);
+            vel = clamp(v, -0.028, 0.028);
             if (Math.abs(vel) < 0.00035) goTo(Math.round(pos));
             else { mode = 'inertia'; lastTs = performance.now(); raf = requestAnimationFrame(frame); }
           }
@@ -719,6 +746,22 @@
           var initial = (e.name || '?').charAt(0).toUpperCase();
           a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false;
           a.setAttribute('data-initial', initial);
+          a._tx = 0; a._ty = 0; a._gtx = 0; a._gty = 0;
+          if (!reduce) {
+            a.addEventListener('pointermove', function (ev) {
+              if (drag || ev.pointerType === 'touch') return;
+              var r = a.getBoundingClientRect();
+              var nx = clamp((ev.clientX - r.left) / r.width * 2 - 1, -1, 1);
+              var ny = clamp((ev.clientY - r.top) / r.height * 2 - 1, -1, 1);
+              a._gtx = clamp(ny * 7, -7, 7);
+              a._gty = clamp(nx * 7, -7, 7);
+              ensureTiltLoop();
+            });
+            a.addEventListener('pointerleave', function () {
+              a._gtx = 0; a._gty = 0;
+              ensureTiltLoop();
+            });
+          }
           a.addEventListener('click', function (ev) {
             if (suppressClick) { ev.preventDefault(); return; }
             var i = cfCards.indexOf(a);
@@ -760,6 +803,8 @@
             });
           }
 
+          if (tiltRaf) cancelAnimationFrame(tiltRaf);
+          tiltRaf = 0;
           stop();
           grid.innerHTML = '';
           cfCards = [];
