@@ -94,7 +94,11 @@
       padding: var(--margin);
       background: var(--bg);
     }
-    .nav-mark { font-size: var(--step-small); font-weight: 500; letter-spacing: 0.01em; }
+    .nav-mark {
+      font-size: 1rem; font-weight: 500; letter-spacing: 0.01em;
+      color: var(--ink); text-decoration: none; cursor: pointer;
+    }
+    .nav-mark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 
     /* ---------- 页头：大标题 + 检索 + 筛选 ---------- */
     .page-head {
@@ -107,6 +111,7 @@
       font-weight: 600;
       line-height: 0.85;
       letter-spacing: -0.04em;
+      margin-top: -1.25rem;
       margin-bottom: -0.08em;
     }
     .page-sub {
@@ -385,7 +390,7 @@
   <a class="skip" href="#res">跳到内容</a>
 
   <nav class="nav" aria-label="站内导航">
-    <span class="nav-mark">WenCaleb</span>
+    <a class="nav-mark" href="index.html">WenCaleb</a>
   </nav>
 
   <main id="res">
@@ -874,6 +879,11 @@
       setTimeout(function () {
         if (!window.__motionStarted) document.documentElement.classList.add('motion-off');
       }, 1200);
+    });
+    /* 从子页点 Logo 回首页时，重播首页遮罩开场 */
+    var navMark = document.querySelector('.nav-mark');
+    if (navMark) navMark.addEventListener('click', function () {
+      try { sessionStorage.removeItem('wc-opening'); } catch (e) {}
     });
   </script>
 </body>
