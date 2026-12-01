@@ -71,6 +71,10 @@
         var ty = (py - cy) * MAG_PULL;
         /* 纵向收窄，避免按钮上移时压到上方的说明文字 */
         ty = Math.max(-16, Math.min(16, ty));
+        /* 回弹的弹性摆动会越过原位到反方向；重新进入时若目标方向相反，
+           先把该轴归零再追，否则从下方靠近会看到按钮先向上弹一下 */
+        if (curX * tx < 0) curX = 0;
+        if (curY * ty < 0) curY = 0;
         curX += (tx - curX) * MAG_FOLLOW;
         curY += (ty - curY) * MAG_FOLLOW;
         btn.style.transform = 'translate(' + curX.toFixed(2) + 'px,' + curY.toFixed(2) + 'px)';

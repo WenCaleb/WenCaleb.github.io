@@ -174,11 +174,11 @@
       font-size: var(--step-body); font-weight: 500;
       white-space: nowrap;
       border-radius: var(--radius);
-      transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
+      transition: background-color var(--t-hover) ease;
     }
     .js .page-action { display: inline-flex; }
     .page-action:hover { background: #2c2b28; }
-    .page-action:active { transform: scale(0.97); }
+    .page-action:active { filter: brightness(1.25); }
 
     /* ---------- Cover Flow：iPod 式景深卡组 ---------- */
     .cards {
