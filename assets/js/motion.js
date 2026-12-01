@@ -10,7 +10,7 @@
  *   .preloader               → 首页全屏开场（桌面 ~1.5s；移动端直接跳过）
  *   .marquee-track.motion    → GSAP 驱动跑马灯（xPercent 线性循环；CSS 循环同时关闭，
  *                              无 ST 时把 .motion 撤掉、退回 CSS keyframes）
- *   [data-scramble]          → 页脚巨型 wordmark 滚动进视口时 scramble 解码一次（仅 ST）
+ *   [data-scramble]          → 顶部小 WenCaleb 解码：加载播一次，桌面 hover 可重播
  *   [data-band-pin]          → 横幅图钉住 + scrub 缩放归位/暗化（仅桌面，取代原视差）
  *   [data-links-pin]         → links 区块钉住：标题让位 + 行 stagger 滑入（仅桌面）
  *   #clock[data-clock-flip]  → 时钟数字跳动时轻微 y 翻转
@@ -51,6 +51,7 @@ window.__motionStarted = true;
   try {
     var hasST = !!window.ScrollTrigger;
     if (hasST) gsap.registerPlugin(ScrollTrigger);
+    pageTransitionFx();
 
     /* ================================================================
        第零部分：Lenis 平滑滚动（可选增强）
@@ -507,6 +508,25 @@ window.__motionStarted = true;
           clearInterval(timer);
           timer = null;
         });
+      });
+    }
+    /* 站内页面切换：旧内容先淡出再跳转；浏览器前进/后退与新窗口不接管 */
+    function pageTransitionFx() {
+      if (root.dataset.pageFx === '1') return; /* 只绑定一次 */
+      root.dataset.pageFx = '1';
+      document.addEventListener('click', function (ev) {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+        if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || !/\.html(?:[?#]|$)/i.test(href)) return;
+        var url;
+        try { url = new URL(a.href, location.href); } catch (err) { return; }
+        if (url.origin !== location.origin || url.pathname === location.pathname) return;
+        ev.preventDefault();
+        root.classList.add('is-leaving');
+        setTimeout(function () { location.href = url.href; }, 260);
+        setTimeout(function () { root.classList.remove('is-leaving'); }, 1400);
       });
     }
 

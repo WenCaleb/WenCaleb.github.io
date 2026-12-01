@@ -51,7 +51,30 @@ html.is-ready .skeleton { opacity: 0; visibility: hidden; pointer-events: none; 
   .sk-line, .sk-card { animation: none; }
 }
 
-/* ---------- 3. 页脚跑马灯 ---------- */
+/* ---------- 3. 页面切换过渡：轻淡入 + 10px 上移，不做大幅飞入 ---------- */
+body { transition: opacity 260ms ease-out; }
+html.is-leaving body { opacity: 0; }
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+html.is-ready main,
+html.is-ready .hero { animation: page-enter 320ms ease-out both; }
+@keyframes nav-flash {
+  0%, 100% { filter: brightness(1); }
+  45%      { filter: brightness(1.45); }
+}
+html.is-ready .nav-mark,
+html.is-ready .hero-wordmark { animation: nav-flash 600ms ease-out 180ms 1; }
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+  html.is-ready main,
+  html.is-ready .hero,
+  html.is-ready .nav-mark,
+  html.is-ready .hero-wordmark { animation: none; }
+}
+
+/* ---------- 4. 页脚跑马灯 ---------- */
 
 /* 视差横幅图会被轻微放大（scale 1.12），容器需裁切，否则两侧溢出产生横向滚动条 */
 .band { overflow: hidden; }
@@ -146,7 +169,7 @@ html.is-ready .skeleton { opacity: 0; visibility: hidden; pointer-events: none; 
   .marquee-track { animation: none !important; }
 }
 
-/* ---------- 3. 胶片颗粒叠层（assets/grain.png，96px 平铺） ---------- */
+/* ---------- 5. 胶片颗粒叠层（assets/grain.png，96px 平铺） ---------- */
 .grain {
   position: fixed; inset: -10%;
   z-index: 60; pointer-events: none;
@@ -163,7 +186,7 @@ html.is-ready .skeleton { opacity: 0; visibility: hidden; pointer-events: none; 
   .grain { animation: none !important; }
 }
 
-/* ---------- 5. 表格行微交互（gsap.com 式克制的 hover 反馈） ---------- */
+/* ---------- 6. 表格行微交互（gsap.com 式克制的 hover 反馈） ---------- */
 @media (hover: hover) and (pointer: fine) {
   .row {
     transition: background-color 0.25s ease;
@@ -182,7 +205,7 @@ html.is-ready .skeleton { opacity: 0; visibility: hidden; pointer-events: none; 
   }
 }
 
-/* ---------- 6. 增强型光标：系统光标保留，小圆点跟手（差异混合，深浅底都可见） ---------- */
+/* ---------- 7. 增强型光标：系统光标保留，小圆点跟手（差异混合，深浅底都可见） ---------- */
 .cur-dot {
   position: fixed; left: 0; top: 0;
   width: 10px; height: 10px; z-index: 999;
