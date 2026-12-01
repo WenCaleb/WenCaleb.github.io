@@ -188,20 +188,37 @@ html.is-ready .hero-wordmark { animation: nav-flash 600ms ease-out 180ms 1; }
 
 /* ---------- 6. 表格行微交互（gsap.com 式克制的 hover 反馈） ---------- */
 @media (hover: hover) and (pointer: fine) {
-  .row {
-    transition: background-color 0.25s ease;
+  /* 不做整块底色，改用高阻尼、无回弹的轻微位移反馈 */
+  .row-place {
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), color 300ms ease;
   }
-  .row:hover {
-    background-color: rgba(10, 10, 10, 0.035); /* 浅色底上的微变，克制的 hover 反馈 */
+  .row:hover .row-place {
+    transform: translateX(6px);
+    color: var(--ink, currentColor);
   }
   .row a.row-value .arrow {
     display: inline-block;
-    transition: transform 0.25s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-                color 0.25s ease;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), color 300ms ease;
   }
   a.row-value:hover .arrow {
-    transform: translateX(4px);
+    transform: translateX(6px);
     color: var(--accent, currentColor);
+  }
+  /* #086 下划线：hover 左端长出，离开时左端向右收走 */
+  .row-value { position: relative; }
+  .row-value::after {
+    content: '';
+    position: absolute; left: 0; right: 0; bottom: -8px;
+    height: 3px;
+    background: var(--accent, currentColor);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  a.row-value:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
   }
 }
 
