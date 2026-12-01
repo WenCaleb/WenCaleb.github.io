@@ -428,8 +428,8 @@ window.__motionStarted = true;
       });
     }
     function scrambleText(el, duration) {
-      if (el.dataset.scrambleDone) return;
-      el.dataset.scrambleDone = '1';
+      if (el.dataset.scrambling === '1') return; /* 播放中忽略重复触发，播完可再次播放 */
+      el.dataset.scrambling = '1';
       var finalText = el.textContent;
       var len = finalText.length;
       var state = { p: 0 };
@@ -461,16 +461,51 @@ window.__motionStarted = true;
         },
         onComplete: function () {
           for (var j = 0; j < len; j++) spans[j].textContent = finalText[j] === ' ' ? '\u00A0' : finalText[j];
+          el.removeAttribute('data-scrambling');
         }
       });
     }
     function scrambleFx() {
       var targets = Array.prototype.slice.call(document.querySelectorAll('[data-scramble]'));
-      if (!targets.length || !hasST) return; /* 无 ST：保持原文 */
+      if (!targets.length) return;
+      if (!hasST) {
+        /* 没加载 ScrollTrigger 的页面（如阅读页）：加载后直接播一次 */
+        function playAll() {
+          targets.forEach(function (el) { scrambleText(el, parseFloat(el.dataset.scrambleDuration) || 1.6); });
+        }
+        if (document.readyState === 'complete') playAll();
+        else window.addEventListener('load', playAll);
+        return;
+      }
       targets.forEach(function (el) {
         ScrollTrigger.create({
           trigger: el, start: 'top 95%', once: true,
-          onEnter: function () { scrambleText(el, 1.6); }
+          onEnter: function () { scrambleText(el, parseFloat(el.dataset.scrambleDuration) || 1.6); }
+        });
+      });
+    }
+    /* 悬停解码：进入时播一次，持续悬停每隔 4 秒重播，移开即停 */
+    function scrambleHoverFx() {
+      /* 触屏（手机/平板）不绑定 hover 逻辑：解码只在页面加载时播一次 */
+      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      var targets = Array.prototype.slice.call(document.querySelectorAll('[data-scramble]'));
+      targets.forEach(function (el) {
+        if (el.dataset.scrambleHover === '1') return; /* matchMedia 重入时避免重复绑定 */
+        el.dataset.scrambleHover = '1';
+        var timer = null;
+        function play() {
+          if (el.dataset.scrambling === '1') return;
+          scrambleText(el, parseFloat(el.dataset.scrambleDuration) || 1.6);
+        }
+        el.addEventListener('pointerenter', function (ev) {
+          if (ev.pointerType === 'touch') return;
+          play();
+          clearInterval(timer);
+          timer = setInterval(play, 4000);
+        });
+        el.addEventListener('pointerleave', function () {
+          clearInterval(timer);
+          timer = null;
         });
       });
     }
@@ -567,6 +602,7 @@ window.__motionStarted = true;
       scrollFx(desk);
       marqueeFx(desk);
       scrambleFx();
+      scrambleHoverFx();
       pinFx(desk);
       clockFx();
     });

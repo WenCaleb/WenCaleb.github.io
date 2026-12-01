@@ -259,11 +259,9 @@
       background: var(--ink);
       color: var(--on-dark);
       display: grid;
-      /* 三行全 auto（各自按内容自然高度）：min-height 富余用 align-content:space-between
-         分布成「顶部 cols / 中部 wordmark / 底部 marquee+legal」。
-         绝不用 1fr 行吸收富余——1fr 行会被 min-height 压到小于大字实际高度，
-         中间 wordmark 溢出该行被 wrap 的 overflow 裁掉，即"底部元素互相遮住"。 */
-      grid-template-rows: auto auto auto;
+      /* 两行全 auto（顶部 cols / 底部 marquee+legal），min-height 富余用
+         align-content:space-between 分布到行间。 */
+      grid-template-rows: auto auto;
       align-content: space-between;
       padding: var(--margin);
     }
@@ -279,16 +277,7 @@
     .footer-cols a { text-decoration: none; }
     .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
     .footer-clock { font-size: var(--step-body); }
-    .footer-bottom { align-self: end; }
-    .footer-wordmark {
-      font-family: var(--font-display);
-      font-size: clamp(4.5rem, 19vw, 18.75rem);
-      font-weight: 600;
-      line-height: 0.82;
-      letter-spacing: -0.04em;
-      white-space: nowrap;
-      margin-bottom: 1.25rem;
-    }
+    .footer-bottom { align-self: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
     .footer-legal {
       font-size: var(--step-body);
       color: var(--on-dark-muted);
@@ -354,7 +343,6 @@
       .row-value { grid-column: 2; }
       .band img { height: 56svh; }
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
-      .footer-wordmark { font-size: 19vw; }
     }
   </style>
 </head>
@@ -396,7 +384,7 @@
 
     <div class="hero-top">
       <div class="hero-card">
-        <span class="hero-wordmark reveal">WenCaleb</span>
+        <span class="hero-wordmark reveal" data-scramble data-scramble-duration="1.5">WenCaleb</span>
         <p class="hero-note reveal">WenCaleb 的个人网站<br>刚建好，内容在路上</p>
         <a class="hero-action reveal" data-magnet href="https://github.com/WenCaleb" target="_blank" rel="noopener">在 GitHub 上找到我</a>
       </div>
@@ -492,9 +480,6 @@
         </ul>
       </li>
     </ul>
-    <div class="footer-wordmark-wrap" aria-hidden="true">
-      <div class="footer-wordmark" data-scramble>WenCaleb</div>
-    </div>
     <div class="footer-bottom">
       <div class="marquee" data-marquee-duration="30" aria-hidden="true">
         <div class="marquee-track motion">

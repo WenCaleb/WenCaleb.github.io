@@ -327,10 +327,9 @@
       background: var(--ink);
       color: var(--on-dark);
       display: grid;
-      /* 三行全 auto（各自按内容自然高度），min-height 富余用 align-content:space-between
-         分布到行间。绝不用 1fr 行吸收富余——1fr 行会被 min-height 压到小于
-         大字实际高度，中间 wordmark 就溢出该行、和上下元素互相遮住。 */
-      grid-template-rows: auto auto auto;
+      /* 两行全 auto（顶部 cols / 底部 marquee+legal），min-height 富余用
+         align-content:space-between 分布到行间。 */
+      grid-template-rows: auto auto;
       align-content: space-between;
       padding: var(--margin);
     }
@@ -346,7 +345,7 @@
     .footer-cols a { text-decoration: none; }
     .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
     .footer-clock { font-size: var(--step-body); }
-    .footer-bottom { align-self: end; }
+    .footer-bottom { align-self: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
     .footer-legal {
       font-size: var(--step-body);
       color: var(--on-dark-muted);
@@ -390,7 +389,7 @@
   <a class="skip" href="#res">跳到内容</a>
 
   <nav class="nav" aria-label="站内导航">
-    <a class="nav-mark" href="index.html">WenCaleb</a>
+    <a class="nav-mark" href="index.html" data-scramble data-scramble-duration="1.5">WenCaleb</a>
   </nav>
 
   <main id="res">
@@ -463,9 +462,6 @@
         </ul>
       </li>
     </ul>
-    <div class="footer-wordmark-wrap" aria-hidden="true">
-      <div class="footer-wordmark" data-scramble>WenCaleb</div>
-    </div>
     <div class="footer-bottom">
       <div class="marquee" data-marquee-duration="36" aria-hidden="true">
         <div class="marquee-track motion">

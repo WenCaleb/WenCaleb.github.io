@@ -125,29 +125,6 @@ html.lenis body { height: auto; }
   .grain { animation: none !important; }
 }
 
-/* ---------- 4. 页脚巨型 wordmark（scramble 解码目标，[data-scramble]） ---------- */
-/* 各页内联的 .footer-wordmark 规则保留原有字体/字号/行距，这里只补定位 */
-.footer-wordmark-wrap {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  align-self: end; /* footer 是 auto auto auto 三行：wrap 顶到 footer-bottom（marquee）上沿，与四列之间留出自然空隙，不再 1fr 挤压/越界 */
-}
-.footer-wordmark {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  overflow: hidden; /* scramble 期间字符宽度抖动不外溢 */
-  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
-  font-size: clamp(4.5rem, 19vw, 18.75rem);
-  font-weight: 600;
-  line-height: 0.82;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-  margin-bottom: 1.25rem;
-}
-/* 解码期间逐字 span 是 inline-block：white-space 继承 nowrap，保持单行 */
-
 /* ---------- 5. 表格行微交互（gsap.com 式克制的 hover 反馈） ---------- */
 @media (hover: hover) and (pointer: fine) {
   .row {
