@@ -32,7 +32,8 @@ html.lenis body { height: auto; }
   /* 抵消页脚内边距，做出满幅出血的「无限」感 */
   margin-inline: calc(var(--margin, 2rem) * -1);
   margin-bottom: 1.25rem;
-  padding-block: 0.04em;
+  /* 行高 0.82 小于字形实际高度，需留出上下出血，避免大字被 overflow 裁掉 */
+  padding-block: clamp(0.5rem, 2vw, 2.5rem);
   /* 两端轻微渐隐，进出更自然 */
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 5%, #000 95%, transparent 100%);
           mask-image: linear-gradient(to right, transparent 0, #000 5%, #000 95%, transparent 100%);
