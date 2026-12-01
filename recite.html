@@ -214,8 +214,16 @@
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
     }
   </style>
+  <noscript><style>.skeleton { display: none; }</style></noscript>
 </head>
 <body>
+  <div class="skeleton" aria-hidden="true">
+    <div class="sk-line sk-line--mark"></div>
+    <div class="sk-line sk-line--title"></div>
+    <div class="sk-line"></div>
+    <div class="sk-line sk-line--short"></div>
+    <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+  </div>
   <div class="cur-dot" aria-hidden="true"><span class="cur-dot-i"></span></div>
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#recite">跳到内容</a>
@@ -350,6 +358,21 @@
     if (navMark) navMark.addEventListener('click', function () {
       try { sessionStorage.removeItem('wc-opening'); } catch (e) {}
     });
+  </script>
+  <script>
+    /* 骨架屏：等页面 load 后淡出，超时兜底防止一直遮挡 */
+    (function () {
+      function ready() {
+        document.documentElement.classList.add('is-ready');
+        setTimeout(function () {
+          var s = document.querySelector('.skeleton');
+          if (s && s.parentNode) s.parentNode.removeChild(s);
+        }, 400);
+      }
+      if (document.readyState === 'complete') ready();
+      else window.addEventListener('load', ready);
+      setTimeout(ready, 2500);
+    })();
   </script>
 </body>
 </html>

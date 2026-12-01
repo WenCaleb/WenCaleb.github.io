@@ -227,14 +227,14 @@
     }
     .row-value { text-align: right; text-decoration: none; white-space: nowrap; }
     .row-value .arrow { color: var(--muted); }
-    .row-value .arrow .copy-icon { vertical-align: -1px; margin-left: 0.25rem; display: inline-block; }
-    .row-value.is-copied { color: var(--fg); }
-    .copy-toast {
-      position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%) translateY(0.5rem);
-      background: var(--fg); color: var(--bg); padding: 0.5rem 1rem; font-size: 0.85rem;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 99;
+    .row-value .arrow svg { vertical-align: -1px; margin-left: 0.25rem; }
+    .row-value .check-icon,
+    .row-value .copied-label { display: none; }
+    .row-value.is-copied .copy-icon { display: none; }
+    .row-value.is-copied .check-icon { display: inline-block; }
+    .row-value.is-copied .copied-label {
+      display: inline; margin-left: 0.4rem; color: var(--accent); font-size: var(--step-small);
     }
-    .copy-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     a.row-value:hover { text-decoration: underline; text-underline-offset: 0.25em; }
     .row-value.is-muted { color: var(--muted); }
 
@@ -345,8 +345,16 @@
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
     }
   </style>
+  <noscript><style>.skeleton { display: none; }</style></noscript>
 </head>
 <body>
+  <div class="skeleton" aria-hidden="true">
+    <div class="sk-line sk-line--mark"></div>
+    <div class="sk-line sk-line--title"></div>
+    <div class="sk-line"></div>
+    <div class="sk-line sk-line--short"></div>
+    <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+  </div>
   <div class="cur-dot" aria-hidden="true"><span class="cur-dot-i"></span></div>
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#links">跳到链接</a>
@@ -433,7 +441,7 @@
           <li class="row reveal">
             <span class="row-kind">邮件</span>
             <span class="row-place">QQ 邮箱</span>
-            <a class="row-value" href="mailto:2099302138@qq.com" data-copy="2099302138@qq.com" title="点击复制邮箱地址">2099302138@qq.com<span class="arrow" aria-hidden="true"> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="copy-icon"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></span></a>
+            <a class="row-value" href="mailto:2099302138@qq.com" data-copy="2099302138@qq.com" title="点击复制邮箱地址">2099302138@qq.com<span class="arrow" aria-hidden="true"> <svg class="copy-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="copied-label" role="status">已复制</span></a>
           </li>
         </ul>
       </div>
@@ -495,8 +503,6 @@
     </div>
   </footer>
 
-  <div class="copy-toast" id="copyToast" role="status">邮箱已复制</div>
-
   <script>
     (function () {
       /* —— 点击复制邮箱 —— */
@@ -506,10 +512,9 @@
           e.preventDefault();
           var text = copyLink.getAttribute('data-copy');
           function done() {
-            var toast = document.getElementById('copyToast');
-            toast.classList.add('show');
+            copyLink.classList.add('is-copied');
             clearTimeout(done._t);
-            done._t = setTimeout(function () { toast.classList.remove('show'); }, 1500);
+            done._t = setTimeout(function () { copyLink.classList.remove('is-copied'); }, 1600);
           }
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { legacy(); });
@@ -546,6 +551,21 @@
         if (!window.__motionStarted) document.documentElement.classList.add('motion-off');
       }, 1200);
     });
+  </script>
+  <script>
+    /* 骨架屏：等页面 load 后淡出，超时兜底防止一直遮挡 */
+    (function () {
+      function ready() {
+        document.documentElement.classList.add('is-ready');
+        setTimeout(function () {
+          var s = document.querySelector('.skeleton');
+          if (s && s.parentNode) s.parentNode.removeChild(s);
+        }, 400);
+      }
+      if (document.readyState === 'complete') ready();
+      else window.addEventListener('load', ready);
+      setTimeout(ready, 2500);
+    })();
   </script>
 </body>
 </html>

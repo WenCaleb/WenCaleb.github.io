@@ -311,8 +311,16 @@
       .qz-anim-in, .qz-anim-reveal { animation: none !important; }
     }
   </style>
+  <noscript><style>.skeleton { display: none; }</style></noscript>
 </head>
 <body>
+  <div class="skeleton" aria-hidden="true">
+    <div class="sk-line sk-line--mark"></div>
+    <div class="sk-line sk-line--title"></div>
+    <div class="sk-line"></div>
+    <div class="sk-line sk-line--short"></div>
+    <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+  </div>
   <div class="cur-dot" aria-hidden="true"><span class="cur-dot-i"></span></div>
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#read">跳到内容</a>
@@ -785,6 +793,21 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
       });
+    })();
+  </script>
+  <script>
+    /* 骨架屏：等页面 load 后淡出，超时兜底防止一直遮挡 */
+    (function () {
+      function ready() {
+        document.documentElement.classList.add('is-ready');
+        setTimeout(function () {
+          var s = document.querySelector('.skeleton');
+          if (s && s.parentNode) s.parentNode.removeChild(s);
+        }, 400);
+      }
+      if (document.readyState === 'complete') ready();
+      else window.addEventListener('load', ready);
+      setTimeout(ready, 2500);
     })();
   </script>
 </body>

@@ -1,7 +1,8 @@
 /* ============================================================
    site-ui.css —— 全站共用的「交互层」样式
    1) Lenis 平滑滚动所需的基础样式
-   2) 页脚 WenCaleb 无限横移跑马灯
+   2) 页面加载骨架屏
+   3) 页脚 WenCaleb 无限横移跑马灯
    只新增独立类名，与各页内联 <style> 不冲突。
    ============================================================ */
 
@@ -14,7 +15,43 @@ html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: hidden; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
 
-/* ---------- 2. 页脚跑马灯 ---------- */
+/* ---------- 2. 加载骨架屏：先占位，load 后淡出，避免首屏闪烁 ---------- */
+.skeleton {
+  position: fixed; inset: 0; z-index: 90;
+  background: var(--bg, #dedad3);
+  padding: clamp(3rem, 8vw, 7rem) var(--margin, 2rem) 2rem;
+  display: flex; flex-direction: column; gap: 0.9rem;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+html.is-ready .skeleton { opacity: 0; visibility: hidden; pointer-events: none; }
+.sk-line, .sk-card {
+  background: linear-gradient(90deg,
+    var(--surface, #d3cec6) 25%, var(--surface-hover, #c9c4ba) 37%, var(--surface, #d3cec6) 63%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.3s linear infinite;
+}
+.sk-line { width: min(100%, 34rem); height: 0.9rem; }
+.sk-line--mark { width: 6rem; height: 0.8rem; margin-bottom: clamp(2rem, 6vw, 5rem); }
+.sk-line--title { width: min(100%, 30vw); height: clamp(3rem, 9vw, 8rem); }
+.sk-line--short { width: 55%; }
+.sk-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem; margin-top: clamp(1rem, 4vw, 3rem);
+}
+.sk-card { height: clamp(7rem, 16vw, 12rem); }
+@keyframes sk-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+@media (max-width: 48em) {
+  .sk-grid { grid-template-columns: minmax(0, 1fr); }
+  .sk-card { height: 8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-line, .sk-card { animation: none; }
+}
+
+/* ---------- 3. 页脚跑马灯 ---------- */
 
 /* 视差横幅图会被轻微放大（scale 1.12），容器需裁切，否则两侧溢出产生横向滚动条 */
 .band { overflow: hidden; }
