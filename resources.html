@@ -815,7 +815,7 @@
         var pos = 0, vel = 0, mode = 'idle';
         var step = 150, raf = 0, lastTs = 0;
         var snapFrom = 0, snapTo = 0, snapStart = 0, snapDur = 0;
-        var drag = null, suppressClick = false;
+        var drag = null, suppressClick = false, cardMoved = false;
         var tiltRaf = 0;
         var cfHud = document.getElementById('cf-hud');
         var cfPos = document.getElementById('cf-pos');
@@ -916,27 +916,32 @@
           raf = requestAnimationFrame(frame);
         }
 
-        /* 拖动：位置随指针线性移动，松手后凭速度进入惯性 */
+        /* 拖动：位置随指针线性移动，松手后凭速度进入惯性。
+           捕获要等指针真的动了再拿：pointerdown 就 setPointerCapture 会把随后的
+           click 改派给 .cards 本身，卡片 <a> 收不到 click，链接永远打不开。 */
         grid.addEventListener('pointerdown', function (ev) {
           if (!cfCards.length || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
           stop();
           suppressClick = false;
+          cardMoved = false;
           cfCards.forEach(function (c) { c._gtx = 0; c._gty = 0; });
           ensureTiltLoop();
           drag = { id: ev.pointerId, x0: ev.clientX, x: ev.clientX, t: performance.now(), moved: false, v: 0 };
-          grid.setPointerCapture(ev.pointerId);
-          grid.classList.add('dragging');
         });
         grid.addEventListener('pointermove', function (ev) {
           if (!drag || ev.pointerId !== drag.id) return;
           var now = performance.now();
           var dx = ev.clientX - drag.x;
           var dt = Math.max(now - drag.t, 1);
-          if (Math.abs(ev.clientX - drag.x0) > 4) drag.moved = true;
-          pos -= dx / step;
+          if (!drag.moved && Math.abs(ev.clientX - drag.x0) > 4) {
+            drag.moved = true;
+            grid.setPointerCapture(ev.pointerId);
+            grid.classList.add('dragging');
+          }
+          if (drag.moved) pos -= dx / step;
           drag.v = drag.v * 0.55 + (-(dx / step) / dt) * 0.45;
           drag.x = ev.clientX; drag.t = now;
-          layout();
+          if (drag.moved) layout();
         });
         function endDrag(ev) {
           if (!drag || ev.pointerId !== drag.id) return;
@@ -946,6 +951,7 @@
           grid.classList.remove('dragging');
           try { grid.releasePointerCapture(ev.pointerId); } catch (err) {}
           if (moved) {
+            cardMoved = true;                 /* 拖完松手那一下不是"点卡片" */
             suppressClick = true;
             setTimeout(function () { suppressClick = false; }, 80);
             vel = clamp(v, -0.028, 0.028);
@@ -956,6 +962,12 @@
         grid.addEventListener('pointerup', endDrag);
         grid.addEventListener('pointercancel', endDrag);
         grid.addEventListener('lostpointercapture', endDrag);
+        grid.addEventListener('click', function (ev) {
+          if (!cardMoved) return;
+          cardMoved = false;
+          ev.preventDefault();
+          ev.stopPropagation();
+        }, true);
 
         /* 键盘、横向滚轮、左右按钮 */
         grid.addEventListener('keydown', function (ev) {
