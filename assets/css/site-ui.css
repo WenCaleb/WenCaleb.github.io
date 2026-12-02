@@ -169,21 +169,16 @@ html.is-ready .hero-wordmark { animation: nav-flash 600ms ease-out 180ms 1; }
   .marquee-track { animation: none !important; }
 }
 
-/* ---------- 5. 胶片颗粒叠层（assets/grain.png，96px 平铺） ---------- */
+/* ---------- 5. 胶片颗粒叠层（assets/grain.png，96px 平铺） ----------
+   静止的颗粒。
+   之前用 steps(2) 每 0.45s 整体位移一次：一层 fixed、inset:-10% 的全屏图层
+   不停移动，浏览器只能整屏重绘，成本换来的观感差异肉眼几乎看不出。
+   颗粒要的是质感，不是动画。 */
 .grain {
-  position: fixed; inset: -10%;
+  position: fixed; inset: 0;
   z-index: 60; pointer-events: none;
   opacity: 0.05;
   background: url(../grain.png) repeat; background-size: 96px;
-}
-.motion .grain { animation: grain-shift 0.9s steps(2) infinite; }
-@keyframes grain-shift {
-  0% { transform: translate(0, 0); }
-  50% { transform: translate(-1.5%, 1%); }
-  100% { transform: translate(1%, -1.5%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .grain { animation: none !important; }
 }
 
 /* ---------- 6. 表格行微交互（gsap.com 式克制的 hover 反馈） ---------- */

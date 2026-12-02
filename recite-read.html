@@ -131,6 +131,67 @@
     .read-error { padding: 4rem var(--margin); max-width: 46em; }
     .read-error p { font-size: var(--step-lead); line-height: 1.5; }
 
+    /* ---------- 404 ----------
+       三个数字各自从不同角度翻进来再落定（kinetic type），
+       鼠标经过时轻轻抖一下——和站内 scramble / 磁吸是同一套微交互语言。
+       默认状态在 CSS 里就是「可见、归位」，动画只是增强，不是显示前提。 */
+    .notfound {
+      min-height: 84svh;
+      container-type: inline-size;
+      padding: clamp(2.5rem, 7vw, 5rem) var(--margin) clamp(3rem, 8vw, 6rem);
+      display: flex; flex-direction: column; justify-content: center;
+      gap: clamp(1rem, 2.5vw, 1.75rem);
+    }
+    .notfound[hidden] { display: none; }   /* display:flex 会盖掉 [hidden]，必须显式关掉 */
+    .nf-kicker {
+      font-size: 0.75rem; font-weight: 500;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nf-num {
+      display: flex; align-items: baseline;
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(6rem, 56cqw, 26rem);   /* cqw：按容器宽撑满，窄屏不会被截断 */
+      font-weight: 600;
+      line-height: 0.78;
+      letter-spacing: -0.055em;
+      font-variant-numeric: tabular-nums;
+    }
+    .nf-d { display: inline-block; transform-origin: 50% 82%; transition: color 220ms var(--ease-out); }
+    .nf-num:hover .nf-d { color: var(--accent); }
+    .nf-text { font-size: var(--step-lead); line-height: 1.45; max-width: 24ch; }
+    .nf-foot {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 1.5rem 2rem; flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .nf-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .nf-text code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em; padding: 0.1em 0.35em;
+      background: var(--surface);
+    }
+    .nf-btn {
+      display: inline-flex; align-items: center;
+      min-height: 2.9rem; padding: 0 1.35rem;
+      background: var(--ink); color: var(--bg);
+      font-size: var(--step-body); font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--t-hover) ease, color var(--t-hover) ease;
+    }
+    .nf-btn:hover { background: #2c2b28; }
+    .nf-btn--ghost {
+      background: transparent; color: var(--ink);
+      box-shadow: inset 0 0 0 2px var(--ink);
+    }
+    .nf-btn--ghost:hover { background: var(--ink); color: var(--bg); }
+    @media (max-width: 48em) {
+      .notfound { min-height: 76svh; }
+      .nf-text { max-width: 100%; }
+      .nf-foot { align-items: flex-start; }
+    }
+
     /* ---------- footer ---------- */
     .footer {
       position: relative; z-index: 1;
@@ -184,6 +245,7 @@
 
     /* ---------- quiz（抽背 / 考考自己） ---------- */
     .nav-actions { display: flex; gap: 1.5rem; }
+    .nav-actions[hidden] { display: none; }   /* display:flex 会盖掉 [hidden]，得显式关掉 */
     .nav-action {
       font: inherit; font-size: var(--step-body);
       background: none; border: 0; padding: 0; margin: 0;
@@ -342,6 +404,22 @@
     <div class="read-error" id="read-error" hidden>
       <p>这个文件暂时打不开。<br>如果在本地看，需要通过本地服务器访问（直接双击文件会被浏览器拦下）；在线上不会遇到这个问题。</p>
     </div>
+
+    <section class="notfound" id="notfound" hidden aria-labelledby="nf-title">
+      <p class="nf-kicker">404 · 找不到这份清单</p>
+      <h1 class="nf-num" id="nf-num" aria-label="404">
+        <span class="nf-d" aria-hidden="true">4</span>
+        <span class="nf-d" aria-hidden="true">0</span>
+        <span class="nf-d" aria-hidden="true">4</span>
+      </h1>
+      <div class="nf-foot">
+        <p class="nf-text" id="nf-title">链接里的 <code>?f=</code> 指向一份不存在的清单，或者你直接打开了这一页。</p>
+        <div class="nf-actions">
+          <a class="nf-btn" href="recite.html">回背诵页</a>
+          <a class="nf-btn nf-btn--ghost" href="index.html">回首页</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -406,11 +484,43 @@
       var metaEl = document.getElementById('read-meta');
       var article = document.getElementById('read-article');
       var errorEl = document.getElementById('read-error');
+      var nfEl = document.getElementById('notfound');
+
+      /* —— 404：数字各自翻进来落定，鼠标经过轻抖一下 —— */
+      function nfTumble(dur) {
+        var num = document.getElementById('nf-num');
+        if (!num || !num.animate) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var digits = num.querySelectorAll('.nf-d');
+        Array.prototype.forEach.call(digits, function (el, i) {
+          el.animate([
+            { transform: 'translateY(' + (0.26 + i * 0.11) + 'em) rotate(' + (-15 + i * 10) + 'deg)', opacity: 0 },
+            { transform: 'translateY(0) rotate(0deg)', opacity: 1 }
+          ], { duration: dur, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+        });
+      }
+      function nfShuffle() {
+        var num = document.getElementById('nf-num');
+        if (!num || !num.animate) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        Array.prototype.forEach.call(num.querySelectorAll('.nf-d'), function (el, i) {
+          el.animate([
+            { transform: 'translateY(0) rotate(0deg)' },
+            { transform: 'translateY(-0.045em) rotate(' + (i % 2 ? 2.5 : -2.5) + 'deg)' },
+            { transform: 'translateY(0) rotate(0deg)' }
+          ], { duration: 560, delay: i * 55, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        });
+      }
 
       if (!item) {
         document.querySelector('.read-head').hidden = true;
-        errorEl.hidden = false;
-        errorEl.querySelector('p').textContent = '没有找到这份清单。回到背诵页看看有什么吧。';
+        document.querySelector('.nav-actions').hidden = true;   /* 没有正文，抽背/考考自己无意义 */
+        nfEl.hidden = false;
+        document.title = '404 · WenCaleb';
+        nfTumble(780);
+        var nfNum = document.getElementById('nf-num');
+        nfNum.addEventListener('pointerenter', nfShuffle);
+        nfNum.addEventListener('focusin', nfShuffle);
         return;
       }
 

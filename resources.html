@@ -37,6 +37,9 @@
       --card-surface: #c8d3d0;
       --card-hover: #bcc9c6;
       --card-active: #b7c6c2;
+      /* 卡片内的次要文字：--muted 打在卡片底上只有 3.99:1（低于 4.5 的 AA 线），
+         所以卡片里的灰字单独给一个更深的变量，语义绑定背景而不是全局复用 */
+      --card-muted: #4d4a44;
 
       --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
       --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
@@ -146,8 +149,35 @@
     .searchbar input:focus-visible { outline: none; }
     .count { font-size: var(--step-body); color: var(--muted); white-space: nowrap; }
 
-    .chips { margin-top: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    /* ---------- 标签轨道：单行，不换行 ----------
+       标签一多，flex-wrap 会把它堆成一面墙（手机上能吃掉 1.2 屏）。
+       改成一条固定高度的横向轨道：超出就拖动，两端渐隐提示还有内容。 */
+    .chips {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.6rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 2px 0;
+      cursor: grab;
+      --fl: 0px; --fr: 0px;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+    }
+    .chips[hidden] { display: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    /* 渐隐只出现在「还有内容的那一侧」，滚到头就收起来 */
+    .chips.can-scroll.at-start { --fr: 2.25rem; }
+    .chips.can-scroll.at-end { --fl: 2.25rem; }
+    .chips.can-scroll:not(.at-start):not(.at-end) { --fl: 2.25rem; --fr: 2.25rem; }
+    .chips.is-dragging { cursor: grabbing; }
+    .chips.is-dragging .chip { pointer-events: none; }
+
     .chip {
+      flex: none;
       padding: 0.35rem 0.9rem;
       background: var(--surface);
       color: var(--ink);
@@ -166,7 +196,7 @@
     .chip:hover { background: var(--surface-hover); }
     .chip:active { transform: scale(0.96); }
     .chip.active { background: var(--ink); color: var(--bg); }
-    .chip-sep { width: 1rem; }
+    .chip-sep { width: 1rem; flex: none; }
 
     .page-action {
       display: none;
@@ -240,7 +270,7 @@
       font-size: 1.4rem; font-weight: 600;
     }
     .card-github .mono { background: var(--accent); color: var(--accent-ink); }
-    .badge { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
+    .badge { font-size: 0.75rem; color: var(--card-muted); margin-left: auto; }
 
     .card-name {
       position: relative; z-index: 1;
@@ -258,7 +288,7 @@
     .card-reason {
       position: relative; z-index: 1;
       display: none;
-      color: var(--muted); font-size: var(--step-small); line-height: 1.5;
+      color: var(--card-muted); font-size: var(--step-small); line-height: 1.5;
     }
     .card.is-active .card-reason {
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -268,12 +298,12 @@
       display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem;
       overflow: hidden; max-height: 3.2em;
     }
-    .card-tags span { font-size: 0.75rem; color: var(--muted); }
+    .card-tags span { font-size: 0.75rem; color: var(--card-muted); }
     .card-meta {
       position: relative; z-index: 1;
       margin-top: auto; padding-top: 0.4rem;
       display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem;
-      font-size: 0.75rem; color: var(--muted);
+      font-size: 0.75rem; color: var(--card-muted);
     }
 
     .cf-hud {
@@ -546,10 +576,13 @@
           return b;
         }
 
-        var CHIP_MIN = 3;
+        /* 默认只出「用过 ≥4 次」的标签（10 个），其余进「全部」——
+           长尾标签（164 个里 109 个只用过一次）不该占首屏 */
+        var CHIP_MIN = 4;
         var tagsExpanded = false;
 
         function renderChips() {
+          var keepLeft = chipsEl.scrollLeft;   /* 重渲染不能把轨道弹回起点 */
           chipsEl.innerHTML = '';
           ['all', 'site', 'github'].forEach(function (t) {
             if (t !== 'all' && !typeCount[t]) return;
@@ -574,11 +607,74 @@
             var toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'chip';
-            toggle.textContent = tagsExpanded ? '收起标签' : '展开全部 ' + (tagList.length - shown.length) + ' 个';
-            toggle.addEventListener('click', function () { tagsExpanded = !tagsExpanded; renderChips(); });
+            toggle.textContent = tagsExpanded ? '收起' : '全部 ' + tagList.length + ' 个';
+            toggle.addEventListener('click', function () {
+              tagsExpanded = !tagsExpanded;
+              renderChips();
+              if (tagsExpanded) chipsEl.scrollLeft = 0;   /* 展开后回到起点，从「全部」按钮旁开始读 */
+            });
             chipsEl.appendChild(toggle);
           }
+          chipsEl.scrollLeft = keepLeft;
+          updateRail();
         }
+
+        /* —— 标签轨道：拖动 + 惯性 + 两端渐隐 ——
+           不做自动循环：会动的点击目标没法点（WCAG 2.2.2 也要求可暂停）。
+           这里用「拖动 + 高阻尼惯性」表达"还有内容"，静止时完全可点。 */
+        var railDrag = null, railVel = 0, railRaf = 0, railLast = 0;
+
+        function updateRail() {
+          var max = chipsEl.scrollWidth - chipsEl.clientWidth;
+          var can = max > 2;
+          chipsEl.classList.toggle('can-scroll', can);
+          chipsEl.classList.toggle('at-start', chipsEl.scrollLeft <= 1);
+          chipsEl.classList.toggle('at-end', chipsEl.scrollLeft >= max - 1);
+        }
+        function railStop() {
+          if (railRaf) cancelAnimationFrame(railRaf);
+          railRaf = 0; railVel = 0;
+        }
+        function railGlide(ts) {
+          if (!railVel) { railRaf = 0; return; }
+          var dt = Math.min(ts - railLast, 34); railLast = ts;
+          chipsEl.scrollLeft -= railVel * dt;
+          railVel *= Math.pow(0.93, dt / 16);          /* 阻尼：每帧衰减 7% */
+          updateRail();
+          if (Math.abs(railVel) < 0.004) { railVel = 0; railRaf = 0; return; }
+          railRaf = requestAnimationFrame(railGlide);
+        }
+        chipsEl.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          railStop();
+          railDrag = { id: ev.pointerId, x: ev.clientX, left: chipsEl.scrollLeft, t: performance.now(), v: 0 };
+          chipsEl.setPointerCapture(ev.pointerId);
+          chipsEl.classList.add('is-dragging');
+        });
+        chipsEl.addEventListener('pointermove', function (ev) {
+          if (!railDrag || ev.pointerId !== railDrag.id) return;
+          var now = performance.now();
+          var dx = ev.clientX - railDrag.x;
+          var dt = Math.max(now - railDrag.t, 1);
+          chipsEl.scrollLeft = railDrag.left - dx;
+          railDrag.v = railDrag.v * 0.6 + (dx / dt) * 0.4;
+          railDrag.t = now;
+          updateRail();
+        });
+        function railEnd(ev) {
+          if (!railDrag || ev.pointerId !== railDrag.id) return;
+          var v = performance.now() - railDrag.t > 80 ? 0 : railDrag.v;
+          railDrag = null;
+          chipsEl.classList.remove('is-dragging');
+          try { chipsEl.releasePointerCapture(ev.pointerId); } catch (err) {}
+          railVel = clamp(v, -3, 3);
+          if (Math.abs(railVel) > 0.02) { railLast = performance.now(); railRaf = requestAnimationFrame(railGlide); }
+        }
+        chipsEl.addEventListener('pointerup', railEnd);
+        chipsEl.addEventListener('pointercancel', railEnd);
+        chipsEl.addEventListener('lostpointercapture', railEnd);
+        chipsEl.addEventListener('scroll', updateRail, { passive: true });
+        window.addEventListener('resize', updateRail);
 
         /* —— Cover Flow 引擎：位置是连续量，卡片变换按位置线性映射 —— */
         var cfCards = [];

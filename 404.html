@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 · WenCaleb</title>
+  <meta name="description" content="这个地址上没有东西。">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23dedad3'/%3E%3Ctext x='32' y='44' font-family='sans-serif' font-size='36' font-weight='600' text-anchor='middle' fill='%230a0a0a'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site-ui.css">
+  <script>
+    document.documentElement.classList.add('js');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('motion');
+    }
+  </script>
+  <!-- 错误页不挂 GSAP / Lenis / motion.js：数字翻滚用的是原生 Web Animations，
+       少 120KB 和一条初始化链，首帧能早 ~2 秒 -->
+  <script src="assets/js/cursor.js" defer></script>
+  <style>
+    :root {
+      --bg: #dedad3;
+      --surface: #d3cec6;
+      --ink: #0a0a0a;
+      --muted: #5c5852;
+      --accent: #256f82;
+      --accent-ink: #ffffff;
+      --on-dark: #dedad3;
+      --on-dark-muted: #b5b0a6;
+
+      --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+      --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+
+      --margin: 2rem;
+      --radius: 0px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --t-hover: 180ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: flex; flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-text);
+      font-size: var(--step-body);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* 404 一屏装下：nav / 内容 / 落款 三段撑满，不出现滚动条 */
+    main { flex: 1 1 auto; display: flex; }
+    h1, p { margin: 0; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .skip {
+      position: absolute; left: 1rem; top: -4rem; z-index: 10;
+      background: var(--ink); color: var(--bg);
+      padding: 0.6rem 1rem; font-size: var(--step-body); text-decoration: none;
+      transition: top var(--t-hover) var(--ease-out);
+    }
+    .skip:focus { top: 1rem; }
+
+    .nav {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: var(--margin);
+    }
+    .nav-mark {
+      font-size: 1rem; font-weight: 500;
+      color: var(--ink); text-decoration: none;
+    }
+    .nav-mark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+    .nav-links { display: flex; gap: 1.75rem; font-size: var(--step-body); }
+    .nav-links a { text-decoration: none; white-space: nowrap; }
+    .nav-links a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+
+    /* 三个数字各自从不同角度翻进来再落定；默认状态就是可见的，动画只是增强 */
+    .notfound {
+      flex: 1 1 auto;
+      width: 100%;
+      container-type: inline-size;
+      padding: clamp(1.5rem, 5vw, 3rem) var(--margin) clamp(2rem, 5vw, 3.5rem);
+      display: flex; flex-direction: column; justify-content: center;
+      gap: clamp(1rem, 2.5vw, 1.75rem);
+    }
+    .nf-kicker {
+      font-size: 0.75rem; font-weight: 500;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nf-num {
+      display: flex; align-items: baseline;
+      font-family: var(--font-display);
+      font-size: clamp(6rem, 56cqw, 26rem);   /* cqw：按容器宽撑满，窄屏不会被截断 */
+      font-weight: 600;
+      line-height: 0.78;
+      letter-spacing: -0.055em;
+      font-variant-numeric: tabular-nums;
+    }
+    .nf-d { display: inline-block; transform-origin: 50% 82%; transition: color 220ms var(--ease-out); }
+    .nf-num:hover .nf-d { color: var(--accent); }
+    .nf-text { font-size: var(--step-lead); line-height: 1.45; max-width: 24ch; }
+    .nf-foot {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 1.5rem 2rem; flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .nf-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .nf-btn {
+      display: inline-flex; align-items: center;
+      min-height: 2.9rem; padding: 0 1.35rem;
+      background: var(--ink); color: var(--bg);
+      font-size: var(--step-body); font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--t-hover) ease, color var(--t-hover) ease;
+    }
+    .nf-btn:hover { background: #2c2b28; }
+    .nf-btn--ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    .nf-btn--ghost:hover { background: var(--ink); color: var(--bg); }
+
+    .foot {
+      padding: var(--margin);
+      font-size: var(--step-small);
+      color: var(--muted);
+    }
+
+    @media (max-width: 48em) {
+      :root { --margin: 1.25rem; }
+      .nf-text { max-width: 100%; }
+      .nf-foot { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cur-dot" aria-hidden="true"><span class="cur-dot-i"></span></div>
+  <div class="grain" aria-hidden="true"></div>
+  <a class="skip" href="#nf">跳到内容</a>
+
+  <nav class="nav" aria-label="站内导航">
+    <a class="nav-mark" href="index.html" data-scramble data-scramble-duration="1.5">WenCaleb</a>
+    <div class="nav-links">
+      <a href="resources.html">资源</a>
+      <a href="recite.html">背诵</a>
+    </div>
+  </nav>
+
+  <main id="nf">
+    <section class="notfound" aria-labelledby="nf-text">
+      <p class="nf-kicker">404 · 这个地址上没有东西</p>
+      <h1 class="nf-num" id="nf-num" aria-label="404">
+        <span class="nf-d" aria-hidden="true">4</span>
+        <span class="nf-d" aria-hidden="true">0</span>
+        <span class="nf-d" aria-hidden="true">4</span>
+      </h1>
+      <div class="nf-foot">
+        <p class="nf-text" id="nf-text">页面可能被移动过，或者链接打错了一个字母。</p>
+        <div class="nf-actions">
+          <a class="nf-btn" href="index.html">回首页</a>
+          <a class="nf-btn nf-btn--ghost" href="resources.html">看看资源</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <p class="foot">© 2026 WenCaleb</p>
+
+  <script>
+    (function () {
+      var num = document.getElementById('nf-num');
+      if (!num || !num.animate) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var digits = num.querySelectorAll('.nf-d');
+
+      if (!reduce) {
+        Array.prototype.forEach.call(digits, function (el, i) {
+          el.animate([
+            { transform: 'translateY(' + (0.26 + i * 0.11) + 'em) rotate(' + (-15 + i * 10) + 'deg)', opacity: 0 },
+            { transform: 'translateY(0) rotate(0deg)', opacity: 1 }
+          ], { duration: 720, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+        });
+      }
+
+      num.addEventListener('pointerenter', function () {
+        if (reduce) return;
+        Array.prototype.forEach.call(digits, function (el, i) {
+          el.animate([
+            { transform: 'translateY(0) rotate(0deg)' },
+            { transform: 'translateY(-0.045em) rotate(' + (i % 2 ? 2.5 : -2.5) + 'deg)' },
+            { transform: 'translateY(0) rotate(0deg)' }
+          ], { duration: 560, delay: i * 55, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
