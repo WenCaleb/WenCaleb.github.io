@@ -40,7 +40,10 @@
       --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
       --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
       --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
-      --step-display: clamp(9.375rem, 19vw, 18.125rem);
+      /* cqw = 容器宽（= 视口 − 两侧 margin），不是视口宽。
+         名字是「单行撑满」的排版块，字号必须相对真正可用的宽度算，
+         否则 margin 会被算进去，窄屏必然溢出。 */
+      --step-display: clamp(9.375rem, 19cqw, 18.125rem);
 
       --margin: 2rem;
       --gutter: 2rem;
@@ -151,7 +154,8 @@
     }
     .hero-action:hover { background: #f2efe9; }
     .hero-action:active { filter: brightness(1.08); }
-    .hero-bottom { position: relative; padding: var(--margin); }
+    /* 给 .hero-name 提供 cqw 的参照：它就是「去掉 padding 之后的可用宽度」 */
+    .hero-bottom { position: relative; padding: var(--margin); container-type: inline-size; }
     .hero-name {
       font-family: var(--font-display);
       font-size: var(--step-display);
@@ -160,7 +164,9 @@
       letter-spacing: -0.04em;
       text-align: center;
       white-space: nowrap;
-      margin-bottom: -0.14em;
+      /* -0.14em 会让字形墨迹压过视口底边被浏览器裁掉；
+         -0.1em 保留"贴底"的观感，同时留出与两侧一致的光学余量 */
+      margin-bottom: -0.1em;
     }
 
     /* ---------- links section ---------- */
@@ -205,6 +211,9 @@
       width: 100%; height: auto;
       filter: grayscale(1) contrast(1.05);
     }
+    /* 揭幕动画会把内图放大到 1.18 倍，必须由 picture 裁掉溢出，
+       否则窄屏右对齐时会把页面撑出横向滚动条 */
+    .links-photo picture { display: block; overflow: hidden; }
     .links-address {
       grid-column: 7 / 13;
       grid-row: 1;
@@ -245,6 +254,8 @@
       position: relative; z-index: 1;
       background: var(--bg);
       line-height: 0;
+      /* 视差会把图放大 1.12 倍，必须由容器裁掉溢出 */
+      overflow: hidden;
     }
     .band img {
       width: 100%;
@@ -329,7 +340,7 @@
     /* ---------- phone ---------- */
     @media (max-width: 48em) {
       :root { --margin: 1.25rem; --gutter: 1.25rem; }
-      .hero-name { font-size: 21vw; }
+      .hero-name { font-size: 21cqw; }
       .hero-card { padding: 1.25rem 1.4rem; gap: 1rem; margin-top: 3rem; }
       .hero-note { max-width: 16ch; }
       .hero-action { padding: 0 1rem; min-height: 2.6rem; }
@@ -406,7 +417,7 @@
   </header>
 
   <main>
-    <section class="links" id="links" data-links-pin>
+    <section class="links" id="links">
       <h2 class="sec-display"><span class="line-mask"><span class="line">LINKS</span></span></h2>
       <p class="links-sub reveal">我在网上的地址，<br>只有一个，但都是真的</p>
       <div class="links-body">
@@ -446,7 +457,7 @@
       </div>
     </section>
 
-    <figure class="band img-reveal" data-parallax data-band-pin aria-hidden="true">
+    <figure class="band img-reveal" data-parallax aria-hidden="true">
       <picture>
         <source type="image/avif" srcset="assets/band-1-480w.avif 480w, assets/band-1-768w.avif 768w, assets/band-1-1200w.avif 1200w, assets/band-1-1600w.avif 1600w, assets/band-1-2400w.avif 2400w" sizes="100vw">
         <source type="image/webp" srcset="assets/band-1-480w.webp 480w, assets/band-1-768w.webp 768w, assets/band-1-1200w.webp 1200w, assets/band-1-1600w.webp 1600w, assets/band-1-2400w.webp 2400w" sizes="100vw">

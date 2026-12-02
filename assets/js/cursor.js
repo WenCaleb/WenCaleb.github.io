@@ -17,26 +17,36 @@
   document.documentElement.classList.add('fine');
   var hasGsap = !!(window.gsap && window.gsap.to);
 
-  /* —— 跟手圆点：lerp 缓动，不瞬移 —— */
-  var tx = window.innerWidth / 2, ty = window.innerHeight / 2;
-  var x = tx, y = ty;
-  window.addEventListener('pointermove', function (e) {
-    tx = e.clientX; ty = e.clientY;
-  }, { passive: true });
+  /* —— 跟手圆点：lerp 缓动，不瞬移 ——
+     本质：圆点的位置在「第一次真实指针事件」之前是不存在的。
+     所以不能给它一个假定的出生点（屏幕中心），也不该在没输入时跑动画循环。
+     第一次 pointermove 时直接落位、再开始 lerp。 */
+  var tx = 0, ty = 0, x = 0, y = 0, live = false;
+
   function moveDot() {
     x += (tx - x) * 0.22;
     y += (ty - y) * 0.22;
     dot.style.transform = 'translate(' + (x - 5) + 'px,' + (y - 5) + 'px)';
   }
-  if (hasGsap) {
-    /* 统一挂在 gsap.ticker 上，全站少一条独立的 rAF 动画源 */
-    window.gsap.ticker.add(moveDot);
-  } else {
-    (function loop() {
-      moveDot();
-      requestAnimationFrame(loop);
-    })();
+
+  function wake(e) {
+    tx = e.clientX; ty = e.clientY;
+    if (live) return;
+    live = true;
+    x = tx; y = ty;                    /* 首帧直接落位，不从中心滑过来 */
+    moveDot();
+    dot.classList.add('is-live');       /* 有了真实位置，才允许可见 */
+    if (hasGsap) {
+      window.gsap.ticker.add(moveDot);
+    } else {
+      (function loop() {
+        moveDot();
+        requestAnimationFrame(loop);
+      })();
+    }
   }
+
+  window.addEventListener('pointermove', wake, { passive: true });
 
   /* —— 可交互元素上：圆点放大成环（mouseover 幂等，子元素边界抖动无碍） —— */
   document.addEventListener('mouseover', function (e) {
@@ -86,7 +96,9 @@
         btn.style.transform = 'translate(' + curX.toFixed(2) + 'px,' + curY.toFixed(2) + 'px)';
         if (t === 1) {
           curX = 0; curY = 0; returning = false;
-          btn.style.transform = '';
+          /* 归位要写成 translate(0,0)，不能置空：
+             置空会让 CSS 的 .motion .reveal 初始态 translateY(28px) 重新生效 */
+          btn.style.transform = 'translate(0px,0px)';
           running = false;
           return;
         }

@@ -11,8 +11,8 @@
  *   .marquee-track.motion    → GSAP 驱动跑马灯（xPercent 线性循环；CSS 循环同时关闭，
  *                              无 ST 时把 .motion 撤掉、退回 CSS keyframes）
  *   [data-scramble]          → 顶部小 WenCaleb 解码：加载播一次，桌面 hover 可重播
- *   [data-band-pin]          → 横幅图钉住 + scrub 缩放归位/暗化（仅桌面，取代原视差）
- *   [data-links-pin]         → links 区块钉住：标题让位 + 行 stagger 滑入（仅桌面）
+ *   [data-band-pin]          → 已移除（pin 在 70vh 的横幅上会留白，改由 data-parallax 承担）
+ *   [data-links-pin]         → 已移除（pin 在 1042px 高的区块上会切掉末行，改由进视口揭幕承担）
  *   #clock[data-clock-flip]  → 时钟数字跳动时轻微 y 翻转
  *
  * 滚动引擎：Lenis（assets/vendor/lenis.min.js）。缺失或初始化失败时静默跳过，
@@ -201,11 +201,14 @@ window.__motionStarted = true;
             scrambleChars(nameChars, heroText, 1.0);
           }, 18000);
         }
-        /* 卡片、导航等依次淡入 */
+        /* 卡片、导航等依次淡入。
+           注意：这里不能用 clearProps:'transform'——CSS 里 .motion .reveal 的初始态
+           就是 translateY(28px)，一旦清掉内联 transform，样式表会立刻把它拉回原位，
+           元素会永久停在低 28px 的地方。让内联的 translate(0,0) 留着即可。 */
         if (heroItems.length) {
           tl.to(heroItems, {
             opacity: 1, y: 0, duration: 0.8,
-            stagger: desk ? 0.09 : 0.06, clearProps: 'transform'
+            stagger: desk ? 0.09 : 0.06
           }, 'hero+=0.15');
         }
         /* 开场收尾后再启动轮播计时 */
@@ -226,7 +229,7 @@ window.__motionStarted = true;
         }
         if (headItems.length) {
           tl.to(headItems, {
-            opacity: 1, y: 0, duration: 0.8, stagger: 0.1, clearProps: 'transform'
+            opacity: 1, y: 0, duration: 0.8, stagger: 0.1
           }, 'h+=0.2');
         }
       }
@@ -246,26 +249,21 @@ window.__motionStarted = true;
       }
 
       /* —— 区块内元素：依次 stagger 淡入（intro 范围外） ——
-         [data-links-pin] 区块里的 .row / .sec-display 交给 pin 时间轴独占驱动
-         （pinFx），若同时进批量淡入，两条补间都会写 opacity/y/yPercent，
-         且批量淡入的 clearProps:'transform' 会清掉 pin 的 scrub 值，必须排除。
-         注意：只有桌面端才建 pin 时间轴；移动端 pin 不跑，.row 必须留在
-         批量淡入名单里，否则会永远藏起来 */
-      var pinSec = desk ? document.querySelector('[data-links-pin]') : null;
-      var pinSkip = pinSec ? Array.prototype.slice.call(pinSec.querySelectorAll('.row, .sec-display')) : [];
+         原则：一个元素的位移只能有一个所有者。这里把所有 .reveal 统一交给
+         批量补间，不再为任何区块开例外——开了例外，被排除的元素就没人复位。 */
       var rest = Array.prototype.slice.call(document.querySelectorAll('.reveal')).filter(function (el) {
-        if (el.closest(INTRO_SCOPE)) return false;
-        for (var k = 0; k < pinSkip.length; k++) { if (el === pinSkip[k]) return false; }
-        return true;
+        return !el.closest(INTRO_SCOPE);
       });
       if (rest.length) {
         ScrollTrigger.batch(rest, {
           start: 'top 92%',
           once: true,
           onEnter: function (batch) {
+            /* 不 clearProps:'transform'：CSS 的 .motion .reveal 初始态是
+               translateY(28px)，清掉内联 transform 会被样式表重新拉回去 */
             gsap.to(batch, {
               opacity: 1, y: 0, duration: 0.9, ease: EASE,
-              stagger: 0.08, overwrite: true, clearProps: 'transform'
+              stagger: 0.08, overwrite: true
             });
           }
         });
@@ -282,7 +280,7 @@ window.__motionStarted = true;
             if (hidden.length) {
               gsap.to(hidden, {
                 opacity: 1, y: 0, duration: 0.6, ease: EASE,
-                stagger: 0.05, overwrite: true, clearProps: 'transform'
+                stagger: 0.05, overwrite: true
               });
             }
           }
@@ -290,11 +288,9 @@ window.__motionStarted = true;
       }
 
       /* —— 英文大标题：整行遮罩揭开 ——
-         [data-links-pin] 区块里的 .line 交给 pin 时间轴独占驱动（它驱动外层
-         .sec-display），不再单独补间，避免内外两层 transform 叠加打架 */
-      var pinSec2 = document.querySelector('[data-links-pin]');
+         .line 的初始位移来自 CSS（translateY(115%)），必须由同一条补间把它复位。
+         只要把某个 .line 排除在这条补间之外，它就会永远停在遮罩外，永远不可见。 */
       Array.prototype.forEach.call(document.querySelectorAll('.line-mask .line'), function (line) {
-        if (pinSec2 && pinSec2.contains(line)) return;
         gsap.fromTo(line, CHARS_FROM, {
           yPercent: 0, y: 0, duration: 1.1, ease: EASE,
           scrollTrigger: { trigger: line.closest('.line-mask'), start: 'top 88%', once: true }
@@ -323,7 +319,6 @@ window.__motionStarted = true;
          避免对 position:fixed 叠层生效 —— 元素本身是视口固定的，位移无意义 */
       if (desk) {
         Array.prototype.forEach.call(document.querySelectorAll('[data-parallax]'), function (fig) {
-          if (fig.hasAttribute('data-band-pin')) return; /* band-pin 接管（钉住 + scale scrub） */
           var target = fig.querySelector('img') || fig;
           gsap.fromTo(target, { yPercent: -5, scale: 1.12 }, {
             yPercent: 5, scale: 1.12, ease: 'none',
@@ -531,49 +526,14 @@ window.__motionStarted = true;
     }
 
     /* ================================================================
-       第五部分：pinned scrub 时间轴（仅桌面，gsap.com 式）
-       - [data-band-pin]：横幅图钉住 ~1.2 屏，scrub 驱动 scale 1.28→1 + 轻微暗化，
-         取代原来的轻微视差（钉住方案更有质感）
-       - [data-links-pin]：links 区块钉住，标题自下而上滑出、行依次 stagger 滑入
-       - 移动端 mm 上下文中跳过，避免 pin 改变页面总高度带来的坑
+       第五部分：pinned scrub 时间轴 —— 已移除
+       原因（第一性）：pin 只在「被钉元素正好占满视口」时成立。
+       本页 links 高 1042px > 视口 900px（钉住会切掉底部 142px 的最后一行），
+       band 高 630px < 视口 900px（钉住会在下方留 270px 空白）。
+       两个 pin 在几何上都不成立，加上 end 写成 '+=0.8'（0.8 像素），
+       时间轴实际在 1px 内跑完，只会造成「空白 → 突现」的跳变。
+       现在改由 scrollFx 的「进视口即揭幕」负责，单一所有者，无跳变。
        ================================================================ */
-    function pinFx(desk) {
-      if (!desk || !hasST) return;
-      /* —— band：钉住 + 缩放归位 + 暗化消隐 —— */
-      Array.prototype.forEach.call(document.querySelectorAll('[data-band-pin]'), function (fig) {
-        var img = fig.querySelector('img') || fig;
-        fig.style.overflow = 'hidden';
-        var tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: fig, start: 'top top', end: '+=0.8',
-            pin: true, scrub: 0.6, anticipatePin: 1
-          }
-        });
-        tl.fromTo(img, { scale: 1.28 }, { scale: 1, ease: 'none' }, 0);
-        tl.to(img, { opacity: 0.55, filter: 'grayscale(1) contrast(1.05) brightness(0.6)', ease: 'none' }, 0);
-      });
-      /* —— links：钉住一屏，标题压顶后让位，行依次滑入 —— */
-      var linksSec = document.querySelector('[data-links-pin]');
-      if (linksSec) {
-        var secTitle = linksSec.querySelector('.sec-display');
-        var secRows = Array.prototype.slice.call(linksSec.querySelectorAll('.row'));
-        var tl2 = gsap.timeline({
-          scrollTrigger: {
-            trigger: linksSec, start: 'top top', end: '+=0.8',
-            pin: true, scrub: 0.5, anticipatePin: 1
-          }
-        });
-        if (secTitle) {
-          tl2.fromTo(secTitle, { yPercent: 100 }, { yPercent: 0, ease: 'none' }, 0);
-          tl2.to(secTitle, { yPercent: -60, ease: 'none' }, 0.25); /* 标题让位给内容 */
-        }
-        if (secRows.length) {
-          tl2.fromTo(secRows, { yPercent: 60, y: 0, opacity: 0 }, {
-            yPercent: 0, y: 0, opacity: 1, ease: 'none', stagger: 0.08
-          }, 0.1);
-        }
-      }
-    }
 
     /* ================================================================
        第六部分：微交互点缀（低成本）
@@ -623,7 +583,6 @@ window.__motionStarted = true;
       marqueeFx(desk);
       scrambleFx();
       scrambleHoverFx();
-      pinFx(desk);
       clockFx();
     });
 

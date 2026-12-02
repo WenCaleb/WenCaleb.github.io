@@ -158,6 +158,11 @@
       white-space: nowrap;
       transition: background-color var(--t-hover) ease, color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
     }
+    /* 触屏：命中区是独立规格，不能由字号 + padding 撞出来。
+       视觉尺寸不动，只把高度补到 44px（iOS HIG / WCAG 2.5.5）。 */
+    @media (pointer: coarse) {
+      .chip { min-height: 2.75rem; display: inline-flex; align-items: center; }
+    }
     .chip:hover { background: var(--surface-hover); }
     .chip:active { transform: scale(0.96); }
     .chip.active { background: var(--ink); color: var(--bg); }
@@ -280,7 +285,7 @@
     .cf-hud[hidden] { display: none; }
     .cf-hud-left { display: flex; align-items: center; gap: 0.75rem; }
     .cf-nav {
-      width: 2.2rem; height: 2.2rem;
+      width: 2.75rem; height: 2.75rem;   /* 44px：命中区按规格给，不按字号算 */
       display: grid; place-items: center;
       background: var(--surface); color: var(--ink);
       border: none; cursor: pointer;
@@ -310,6 +315,8 @@
       position: relative; z-index: 1;
       background: var(--bg);
       line-height: 0;
+      /* 视差会把图放大 1.12 倍，必须由容器裁掉溢出 */
+      overflow: hidden;
     }
     .band img {
       position: relative;
