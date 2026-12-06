@@ -31,8 +31,8 @@ window.RESOURCES_DATA = [
       "企业应用"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 37659,
+    "language": "Python",
     "reason": "做企业职能适配可以直接参考，销售、法务、财务都有现成场景。"
   },
   {
@@ -48,7 +48,7 @@ window.RESOURCES_DATA = [
       "自媒体"
     ],
     "added": "2026-11-30",
-    "stars": 147782,
+    "stars": 147788,
     "language": "Python",
     "reason": "自媒体量产视频用得上，一条命令从主题到成片。"
   },
@@ -77,7 +77,7 @@ window.RESOURCES_DATA = [
     "desc": "把任意文档直接转换成可编辑的原生 PPTX，生成的是 PowerPoint 而不是图片。",
     "tags": [],
     "added": "2026-11-30",
-    "stars": 82701,
+    "stars": 82708,
     "language": "Python",
     "reason": "做 PPT 省事的工具：产出的是真能改的原生 PPTX，不是图片糊弄。"
   },
@@ -94,8 +94,8 @@ window.RESOURCES_DATA = [
       "开源"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 12180,
+    "language": "TypeScript",
     "reason": "想自己掌控演示生成流程的话，这个开源方案能直接部署用。"
   },
   {
@@ -111,7 +111,7 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-30",
-    "stars": 88928,
+    "stars": 88932,
     "language": "Rust",
     "reason": "对 token 成本敏感的场景可以试试，零依赖装起来也轻。"
   },
@@ -128,7 +128,7 @@ window.RESOURCES_DATA = [
       "数据采集"
     ],
     "added": "2026-11-30",
-    "stars": 108235,
+    "stars": 108240,
     "language": "Python",
     "reason": "抓一条和整站爬都能用同一套框架，省得来回换工具。"
   },
@@ -145,7 +145,7 @@ window.RESOURCES_DATA = [
       "文案"
     ],
     "added": "2026-11-30",
-    "stars": null,
+    "stars": 19449,
     "language": "",
     "reason": "机器味儿重的初稿过一遍，文字能自然不少。"
   },
@@ -162,8 +162,8 @@ window.RESOURCES_DATA = [
       "检索"
     ],
     "added": "2026-11-30",
-    "stars": 95593,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "给代码库或资料库做交互式梳理，边探索边提问，比干读文件快。"
   },
   {
@@ -179,8 +179,8 @@ window.RESOURCES_DATA = [
       "GUI"
     ],
     "added": "2026-11-25",
-    "stars": 35,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "多 AI 并存的“前台总机”，新代理接入零成本，统一管理比一个个开窗口省心。"
   },
   {
@@ -196,8 +196,8 @@ window.RESOURCES_DATA = [
       "免费工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 117515,
+    "language": "Python",
     "reason": "需要社媒内容的 agent 任务用它替代付费 API，省一大笔钱，接入也简单。"
   },
   {
@@ -228,7 +228,7 @@ window.RESOURCES_DATA = [
       "编码规范"
     ],
     "added": "2026-11-25",
-    "stars": null,
+    "stars": 238876,
     "language": "",
     "reason": "约束 AI 输出更简洁可靠的代码，降低过度设计与失误概率"
   },
@@ -263,8 +263,8 @@ window.RESOURCES_DATA = [
       "官方"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 204946,
+    "language": "Python",
     "reason": "想写自己的 skill 或搞懂 skill 格式，从官方仓库入手最准。"
   },
   {
@@ -298,7 +298,7 @@ window.RESOURCES_DATA = [
       "学习资料"
     ],
     "added": "2026-11-25",
-    "stars": 548287,
+    "stars": 548303,
     "language": "",
     "reason": "汇聚数百个细分领域精选清单，覆盖编程、安全、硬件等众多方向，是探索技术资源的绝佳入口。"
   },
@@ -316,8 +316,8 @@ window.RESOURCES_DATA = [
       "学习"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 147045,
+    "language": "Python",
     "reason": "快速了解“LLM 应用能做什么”的最佳入口，每个例子都能直接跑。"
   },
   {
@@ -354,7 +354,7 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 125161,
+    "stars": 125164,
     "language": "Go",
     "reason": "“原始人模式”用 AI 编程，一句话大幅降低上下文开销，适合 token 预算紧张或想省订阅额度的场景。"
   },
@@ -373,8 +373,8 @@ window.RESOURCES_DATA = [
       "配置管理"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 159431,
+    "language": "Rust",
     "reason": "可视化界面一键切换模型服务商，统一管控 MCP 服务与提示词，免除手动修改各类配置文件的繁琐操作"
   },
   {
@@ -408,7 +408,7 @@ window.RESOURCES_DATA = [
       "iOS"
     ],
     "added": "2026-11-25",
-    "stars": 549,
+    "stars": 550,
     "language": "Swift",
     "reason": "现有 Clash 配置无缝迁移，原生应用性能和体验都更好。"
   },
@@ -427,8 +427,8 @@ window.RESOURCES_DATA = [
       "大模型"
     ],
     "added": "2026-11-25",
-    "stars": 38490,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "兼容多款 AI 编程 CLI，集中管理密钥与路由规则，支持模型降级与调用日志统计，简化多模型编码智能体配置维护"
   },
   {
@@ -444,8 +444,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 121926,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "解决代理“失忆”问题，项目越老上下文交接越顺，不用每次重讲一遍背景。"
   },
   {
@@ -461,7 +461,7 @@ window.RESOURCES_DATA = [
       "本地工具"
     ],
     "added": "2026-11-25",
-    "stars": 79628,
+    "stars": 79632,
     "language": "TypeScript",
     "reason": "大项目里 agent 乱翻代码烧钱，装上它让代理“问一句就知道在哪”，效率明显提升。"
   },
@@ -478,7 +478,7 @@ window.RESOURCES_DATA = [
       "Rust"
     ],
     "added": "2026-11-25",
-    "stars": 33541,
+    "stars": 33542,
     "language": "Rust",
     "reason": "深度使用 Codex 的用户可以直接装上获得更舒服的交互，不用折腾配置。"
   },
@@ -512,8 +512,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 19246,
-    "language": "Ruby",
+    "stars": null,
+    "language": "",
     "reason": "需要电子合同但又不想付 SaaS 钱的团队，自己部署一套即可。"
   },
   {
@@ -529,7 +529,7 @@ window.RESOURCES_DATA = [
       "AI"
     ],
     "added": "2026-11-25",
-    "stars": 20586,
+    "stars": 20585,
     "language": "JavaScript",
     "reason": "系统了解 AI 编程入门的好材料，中文、免费、门槛低。"
   },
@@ -546,7 +546,7 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 317350,
+    "stars": 317370,
     "language": "JavaScript",
     "reason": "系统性地优化 agent 的行为与产出质量，长期项目里能明显减少重复犯错。"
   },
@@ -563,7 +563,7 @@ window.RESOURCES_DATA = [
       "网络"
     ],
     "added": "2026-11-25",
-    "stars": 58588,
+    "stars": 58587,
     "language": "Kotlin",
     "reason": "找成熟的代理工具就看这一个入口，清单维护多年、覆盖面全。"
   },
@@ -598,7 +598,7 @@ window.RESOURCES_DATA = [
       "资源清单"
     ],
     "added": "2026-11-25",
-    "stars": 17447,
+    "stars": 17448,
     "language": "Python",
     "reason": "做 AI 生图项目时直接抄现成提示词，API 调用示例也齐全。"
   },
@@ -615,7 +615,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 157582,
+    "stars": 157597,
     "language": "Python",
     "reason": "比向量 RAG 更可解释、可追溯，适合需要反复深度提问项目架构的场景。"
   },
@@ -632,8 +632,8 @@ window.RESOURCES_DATA = [
       "Mac"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 24990,
+    "language": "Swift",
     "reason": "多家 AI 订阅都能在一个入口里派活，把已付费的订阅价值榨干。"
   },
   {
@@ -650,7 +650,7 @@ window.RESOURCES_DATA = [
       "居家"
     ],
     "added": "2026-11-25",
-    "stars": null,
+    "stars": 104582,
     "language": "",
     "reason": "摒弃模糊的 “适量” 表述，步骤量化清晰，适合厨房小白快速学习家常菜制作。"
   },
@@ -669,7 +669,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 77529,
+    "stars": 77537,
     "language": "Python",
     "reason": "适配多款 AI 编码写作 Agent，可弱化 AI 写作痕迹，让生成文稿行文更加自然流畅"
   },
@@ -681,7 +681,7 @@ window.RESOURCES_DATA = [
     "desc": "一个让编码代理“别埋答案”的 Skill，输出 ADHD 友好的直给风格。",
     "tags": [],
     "added": "2026-11-25",
-    "stars": 64787,
+    "stars": 64798,
     "language": "Python",
     "reason": "受够了 AI 长篇大论先把结论放最后的人装上就舒服了，回答直接给重点。"
   },
@@ -716,8 +716,8 @@ window.RESOURCES_DATA = [
       "Claude Code"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 46104,
+    "language": "Go",
     "reason": "同一个代理自由切换多家模型，成本更低也不被单一供应商绑定，Mac 党尤其顺手。"
   },
   {
@@ -753,8 +753,8 @@ window.RESOURCES_DATA = [
       "微软"
     ],
     "added": "2026-11-25",
-    "stars": 200005,
-    "language": "Python",
+    "stars": null,
+    "language": "",
     "reason": "本地运行，保留标题表格列表结构，支持 OCR 识别，非常适合给大模型预处理各类文档素材"
   },
   {
@@ -770,7 +770,7 @@ window.RESOURCES_DATA = [
       "TypeScript"
     ],
     "added": "2026-11-25",
-    "stars": 340873,
+    "stars": 340889,
     "language": "Shell",
     "reason": "工程化风格、少花活，学 TS 和前端的人拿来提升 AI 写码质量很值。"
   },
@@ -788,7 +788,7 @@ window.RESOURCES_DATA = [
       "markdown"
     ],
     "added": "2026-11-25",
-    "stars": 64911,
+    "stars": 64912,
     "language": "TypeScript",
     "reason": "部署简单、资源占用低，数据完全自主可控，适合随手记录灵感与个人知识沉淀"
   },
@@ -805,8 +805,8 @@ window.RESOURCES_DATA = [
       "开源"
     ],
     "added": "2026-11-25",
-    "stars": 11477,
-    "language": "C",
+    "stars": null,
+    "language": "",
     "reason": "电脑内存总见底时，比商业内存清理软件更轻更可控。"
   },
   {
@@ -822,7 +822,7 @@ window.RESOURCES_DATA = [
       "思维模型"
     ],
     "added": "2026-11-25",
-    "stars": 39852,
+    "stars": 39854,
     "language": "Python",
     "reason": "让 AI 模仿某个专家的思考方式做评审或写作，是很新也很实用的玩法，值得试。"
   },
@@ -839,7 +839,7 @@ window.RESOURCES_DATA = [
       "知识管理"
     ],
     "added": "2026-11-25",
-    "stars": 56586,
+    "stars": 56597,
     "language": "Shell",
     "reason": "用 Obsidian 管理笔记的人可以让 AI 直接读写整理库，官方出品兼容性好。"
   },
@@ -875,8 +875,8 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 231326,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "完全开源不绑定特定模型，支持本地大模型，终端交互体验优秀，适合 AI 辅助软件开发工作。"
   },
   {
@@ -893,7 +893,7 @@ window.RESOURCES_DATA = [
       "移动端"
     ],
     "added": "2026-11-25",
-    "stars": 159218,
+    "stars": 159290,
     "language": "TypeScript",
     "reason": "让多个编码代理并行干活且复用已付费的订阅，手机上还能远程查看进度，适合“派活就走”的工作流。"
   },
@@ -910,7 +910,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 28382,
+    "stars": 28383,
     "language": "Shell",
     "reason": "长任务不怕中途崩：计划落在文件里，/clear 或重启后接得上，做大型自动化任务必备。"
   },
@@ -928,7 +928,7 @@ window.RESOURCES_DATA = [
       "微软"
     ],
     "added": "2026-11-25",
-    "stars": 141834,
+    "stars": 141836,
     "language": "C",
     "reason": "免费开源，内置窗口布局、颜色拾取、批量重命名等实用组件，显著增强Windows使用体验"
   },
@@ -946,7 +946,7 @@ window.RESOURCES_DATA = [
       "资源清单"
     ],
     "added": "2026-11-25",
-    "stars": 503212,
+    "stars": 503221,
     "language": "Python",
     "reason": "收录大量不同领域免费接口，适合原型开发、项目练习，省去四处搜集 API 的时间成本"
   },
@@ -964,7 +964,7 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 82639,
+    "stars": 82646,
     "language": "JavaScript",
     "reason": "大厂出品且结果可机读，能直接嵌进 CI 或代理工作流里给自己项目做定期安全体检。"
   },
@@ -1002,7 +1002,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 98218,
+    "stars": 98222,
     "language": "TypeScript",
     "reason": "功能齐全，数据本地处理不上传第三方服务器，支持 API 与流水线自动化，可私有部署保护文档隐私"
   },
@@ -1020,7 +1020,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 79311,
+    "stars": 79319,
     "language": "Python",
     "reason": "AI 自动渗透还是新赛道，但作为自查自家项目漏洞或学习进攻性安全的起点很合适。"
   },
@@ -1037,8 +1037,8 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 333568,
-    "language": "Shell",
+    "stars": null,
+    "language": "",
     "reason": "目前最火的 agent 工作流框架之一，觉得 AI 做复杂任务不靠谱时从这套方法论入手。"
   },
   {
@@ -1054,7 +1054,7 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": 90650,
+    "stars": 90685,
     "language": "TypeScript",
     "reason": "把“AI 写代码”的流程从固定工位解放出来，出差或通勤时也能继续盯项目，轻量好上手。"
   },
@@ -1071,7 +1071,7 @@ window.RESOURCES_DATA = [
       "Web 设计"
     ],
     "added": "2026-11-25",
-    "stars": 126195,
+    "stars": 126214,
     "language": "JavaScript",
     "reason": "解决“AI 生成的页面千篇一律”的问题，做落地页和个人网站时很实用。"
   },
@@ -1088,8 +1088,8 @@ window.RESOURCES_DATA = [
       "研究框架"
     ],
     "added": "2026-11-25",
-    "stars": 125529,
-    "language": "TypeScript",
+    "stars": null,
+    "language": "",
     "reason": "“AI + 交易研究”的代表项目，想自建交易 agent 时它的分工设计直接可抄作业。"
   },
   {
@@ -1106,8 +1106,8 @@ window.RESOURCES_DATA = [
       "前端"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 159683,
+    "language": "Python",
     "reason": "AI 生成页面总是一股“AI 味”的话，用这个 skill 注入专业设计判断，页面质感直接上一个台阶。"
   },
   {
@@ -1120,8 +1120,8 @@ window.RESOURCES_DATA = [
       "梯子"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 122251,
+    "language": "C#",
     "reason": "稳定"
   },
   {
@@ -1157,8 +1157,8 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 42528,
+    "language": "TypeScript",
     "reason": "技能分发和安装不用自己 clone 来 clone 去，Vercel 官方入口省事。"
   },
   {
@@ -1175,7 +1175,7 @@ window.RESOURCES_DATA = [
       "chrome 扩展"
     ],
     "added": "2026-11-25",
-    "stars": 20852,
+    "stars": 20853,
     "language": "TypeScript",
     "reason": "丰富 Gemini 网页版功能，支持对话分类归档与时间线回溯，提升大模型网页端使用效率"
   },
@@ -1192,8 +1192,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 66221,
-    "language": "Rust",
+    "stars": null,
+    "language": "",
     "reason": "受够了传统终端体验的话，Warp 的块状输出和 AI 助手都很顺手。"
   },
   {
@@ -1209,8 +1209,8 @@ window.RESOURCES_DATA = [
       "后端"
     ],
     "added": "2026-11-25",
-    "stars": 4312,
-    "language": "Python",
+    "stars": null,
+    "language": "",
     "reason": "Python 侧接微信生态的主流选择，文档齐全、社区老牌子。"
   },
   {
@@ -1226,8 +1226,8 @@ window.RESOURCES_DATA = [
       "去臃肿"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 15469,
+    "language": "C#",
     "reason": "新装的 Windows 系统跑脚本清理一遍，流畅度和隐私都会好很多。"
   },
   {
@@ -1243,7 +1243,7 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": 2083,
+    "stars": 2085,
     "language": "Rust",
     "reason": "多账号使用 CodeBuddy/WorkBuddy 的人，切账号和盯积分这些琐事它全管了。"
   },
@@ -1296,8 +1296,8 @@ window.RESOURCES_DATA = [
       "技术学习"
     ],
     "added": "2026-11-24",
-    "stars": 567671,
-    "language": "Markdown",
+    "stars": null,
+    "language": "",
     "reason": "汇集海量从零造轮子的学习资料，通过动手实现来深入理解各类技术底层原理。"
   },
   {
@@ -1314,8 +1314,8 @@ window.RESOURCES_DATA = [
       "AI 训练"
     ],
     "added": "2026-11-24",
-    "stars": 76417,
-    "language": "Python",
+    "stars": null,
+    "language": "",
     "reason": "集成 LoRA、QLoRA、DPO、PPO 等主流训练算法，提供 Web 可视化界面，降低大模型微调的上手门槛"
   },
   {
@@ -1332,8 +1332,8 @@ window.RESOURCES_DATA = [
       "跨平台"
     ],
     "added": "2026-11-24",
-    "stars": null,
-    "language": "",
+    "stars": 10807,
+    "language": "JavaScript",
     "reason": "无广告无追踪，支持播放列表、字幕下载与硬件加速压缩，Windows/macOS/Linux 均可直接使用"
   },
   {

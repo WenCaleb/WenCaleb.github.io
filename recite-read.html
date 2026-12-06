@@ -372,8 +372,63 @@
       .qz-btn, .qz-track-fill { transition: none !important; }
       .qz-anim-in, .qz-anim-reveal { animation: none !important; }
     }
+
+    /* ---------- 刻度盘（右侧 · 保险柜式定位） ----------
+       一根绕水平轴转动的圆柱鼓：正中刻度最长最实，越往上下两端
+       因透视而变短、变淡。拖 / 甩 / 滚轮 / 点刻度 / 方向键都能定位。 */
+    .dial {
+      position: fixed;
+      right: clamp(0.5rem, 1.4vw, 1.75rem);
+      top: 50%;
+      width: 64px;
+      height: min(48vh, 380px);
+      transform: translateY(-50%);
+      z-index: 20;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 520ms var(--ease-out), visibility 0s linear 520ms;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+    .dial.is-on {
+      opacity: 1; visibility: visible;
+      transition: opacity 640ms var(--ease-out), visibility 0s;
+    }
+    .dial.is-dragging { cursor: grabbing; }
+    .dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+    .dial-canvas { display: block; width: 100%; height: 100%; }
+    .dial-read {
+      position: absolute;
+      right: 0; bottom: -1.9rem;
+      font-size: 0.6875rem;
+      letter-spacing: 0.14em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(10, 10, 10, 0.42);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: color 260ms var(--ease-out);
+    }
+    .dial:hover .dial-read,
+    .dial.is-dragging .dial-read { color: var(--accent); }
+
+    @media (max-width: 59.99em) {
+      .dial { width: 34px; height: min(42vh, 300px); right: 0.15rem; }
+      .dial.is-on { opacity: 0.72; }
+      .dial.is-on.is-dragging { opacity: 1; }
+      .dial-read { display: none; }
+      /* 给刻度盘让出一条装订线，正文不被压到 */
+      .read-article { padding-right: calc(var(--margin) + 1.5rem); }
+      .read-head { padding-right: calc(var(--margin) + 1.5rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dial, .dial.is-on, .dial-read { transition: none; }
+    }
   </style>
-  <noscript><style>.skeleton { display: none; }</style></noscript>
+  <noscript><style>.skeleton { display: none; } .dial { display: none; }</style></noscript>
 </head>
 <body>
   <div class="skeleton" aria-hidden="true">
@@ -421,6 +476,14 @@
       </div>
     </section>
   </main>
+
+  <!-- 右侧刻度盘：保险柜式经文定位（无 JS / 内容缺失时不显示） -->
+  <div class="dial" id="dial" role="slider" tabindex="0"
+       aria-label="经文位置" aria-orientation="vertical"
+       aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" data-lenis-prevent>
+    <canvas class="dial-canvas" aria-hidden="true"></canvas>
+    <span class="dial-read" aria-hidden="true">01 / 01</span>
+  </div>
 
   <footer class="footer">
     <ul class="footer-cols">
@@ -905,6 +968,433 @@
       });
     })();
   </script>
+  <!-- ============================================================
+       右侧刻度盘：保险柜式经文定位
+       ------------------------------------------------------------
+       模型：把每一段经文当成贴在圆柱面上的一条刻度。圆柱绕水平轴
+       旋转，用透视投影（相机距 CAM）把「角度」换算成屏幕位置与长度：
+           k   = CAM / (CAM - R·cosθ)     离相机越近，投影越大
+           y   = cy + R·sinθ · k
+           len = L · k / k0               中心最长，向上下两端渐短
+       所以正中的刻度最长最实，越往上下两端越短越淡——就是转动的鼓面。
+
+       步长按段落数自适应（0.19–0.34 rad），保证任意段数下可视区里
+       都有 6–13 条主刻度；每段再细分 3 条短刻度，像真的刻度尺。
+
+       交互：拖动（两端带阻尼）、甩动（惯性 + 吸附到最近一段）、
+       滚轮、点击刻度、方向键 / PageUp / PageDown / Home / End。
+       经文区实时 1:1 跟随，所以「转」和「滚」是同一件事。
+       ============================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      var host = document.getElementById('dial');
+      var article = document.getElementById('read-article');
+      var footer = document.querySelector('.footer');
+      if (!host) return;
+      /* 404 / 内容缺失：没有可定位的段落，直接撤掉 */
+      if (!article || article.hidden) { host.parentNode.removeChild(host); return; }
+
+      var heads = Array.prototype.slice.call(article.querySelectorAll('h2'));
+      if (heads.length < 2) { host.parentNode.removeChild(host); return; }
+
+      var canvas = host.querySelector('.dial-canvas');
+      var readout = host.querySelector('.dial-read');
+      var ctx = canvas.getContext('2d');
+
+      var N = heads.length;
+      var STEP = Math.min(0.34, Math.max(0.19, Math.PI * 2 / N));  // 每段的圆心角
+      var SUB = 3;                                                 // 每段内的细分数
+      var REDUCED = !!(window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      var FRICTION = 3.1;   // 惯性阻尼系数（1/s）
+      var V_MIN = 0.8;      // 低于此速度就开始吸附
+      var V_MAX = 55;       // 甩动速度上限（段/秒）
+
+      /* —— 几何（size() 里算） —— */
+      var W = 0, H = 0, dpr = 1, cy = 0, railX = 0, R = 0, CAM = 0, k0 = 1, L_MAJ = 32;
+
+      /* —— 状态 —— */
+      var pos = 0;                 // 当前位置（单位：段，可为小数）
+      var vel = 0;                 // 惯性速度（段/秒）
+      var mode = 'idle';           // idle | drag | coast | snap
+      var snapFrom = 0, snapTo = 0, snapT0 = 0, snapDur = 0;
+      var raf = 0, lastT = 0;
+      var tops = [];               // 每段在文档里的目标滚动位置
+      var lastY = -1;              // 上一次由本控件施加的 scrollY
+      var pulseAt = -1e9;          // 指针越过刻度的时间戳（做轻微跳动）
+      var lastIdx = -1;
+      var hits = [];               // 本次绘制的可见主刻度 {u, y}，供点击定位
+      var dragging = false;
+      var dragY0 = 0, dragPos0 = 0;
+      var downX = 0, downY = 0, moved = false;
+      var samples = [];
+
+      /* ============ 几何 ============ */
+      function size() {
+        var r = host.getBoundingClientRect();
+        W = Math.round(r.width);
+        H = Math.round(r.height);
+        if (W < 20 || H < 60) return false;
+        dpr = Math.min(2.5, window.devicePixelRatio || 1);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        railX = W - Math.max(4, Math.round(W * 0.11));
+        cy = H / 2;
+        R = H * 0.46;                // 鼓面半径
+        CAM = R * 2.6;               // 相机距离
+        k0 = CAM / (CAM - R);        // 中心处投影放大率（归一化基准）
+        L_MAJ = Math.min(32, Math.max(12, W * 0.55));
+        return true;
+      }
+
+      /* ============ 段落位置 ============ */
+      function docTop(el) {
+        var t = 0;
+        while (el) { t += el.offsetTop; el = el.offsetParent; }
+        return t;
+      }
+
+      function measure() {
+        /* 目标段落落在视口 44% 处：正好在刻度盘的竖向跨度内，
+           视线从刻度盘平移过去就是那一行字，上下还留出阅读余量 */
+        var offset = Math.max(96, Math.min(420, Math.round(window.innerHeight * 0.44)));
+        var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        tops = [];
+        for (var i = 0; i < heads.length; i++) {
+          var t = docTop(heads[i]) - offset;
+          tops.push(t < 0 ? 0 : (t > maxY ? maxY : t));
+        }
+      }
+
+      function scrollForPos(p) {
+        var n = tops.length;
+        if (!n) return 0;
+        if (p <= 0) return tops[0];
+        if (p >= n - 1) return tops[n - 1];
+        var i = Math.floor(p);
+        return tops[i] + (tops[i + 1] - tops[i]) * (p - i);
+      }
+
+      function posForScroll(y) {
+        var n = tops.length;
+        if (!n) return 0;
+        if (y <= tops[0]) return 0;
+        if (y >= tops[n - 1]) return n - 1;
+        var lo = 0, hi = n - 1;
+        while (hi - lo > 1) {
+          var mid = (lo + hi) >> 1;
+          if (tops[mid] <= y) lo = mid; else hi = mid;
+        }
+        var d = tops[hi] - tops[lo];
+        return d > 0 ? lo + (y - tops[lo]) / d : lo;
+      }
+
+      /* 中心处 1 段对应多少像素（拖动 1:1 的依据） */
+      function unitsPerPx() {
+        var px = R * k0 * STEP;
+        return px > 4 ? 1 / px : 0.02;
+      }
+
+      /* 两端阻尼：越往外拉，越拉不动 */
+      function rubber(p) {
+        if (p < 0) {
+          var a = -p;
+          return -(a * 0.42 / (1 + a * 0.8));
+        }
+        if (p > N - 1) {
+          var b = p - (N - 1);
+          return N - 1 + b * 0.42 / (1 + b * 0.8);
+        }
+        return p;
+      }
+
+      /* ============ 绘制 ============ */
+      function draw() {
+        if (!W) return;
+        ctx.clearRect(0, 0, W, H);
+        hits.length = 0;
+
+        /* 轨道 */
+        ctx.fillStyle = 'rgba(10,10,10,0.12)';
+        ctx.fillRect(railX, 0, 1, H);
+
+        var half = Math.ceil((Math.PI / 2) / STEP) + 1;
+        var s0 = (Math.floor(pos) - half) * SUB;
+        var s1 = (Math.ceil(pos) + half) * SUB;
+
+        for (var s = s0; s <= s1; s++) {
+          var u = s / SUB;
+          if (u < -0.5 || u > N - 0.5) continue;
+
+          var th = (u - pos) * STEP;          // 相对正中的角度
+          var c = Math.cos(th);
+          if (c <= 0.05) continue;            // 转到鼓背面，不画
+
+          var k = CAM / (CAM - R * c);
+          var y = cy + R * Math.sin(th) * k;
+          if (y < -12 || y > H + 12) continue;
+
+          var major = (s % SUB === 0);
+          var fade = 1 - (Math.abs(th) - 0.34) / 1.02;
+          if (fade <= 0) continue;
+          if (fade > 1) fade = 1;
+          fade = Math.pow(fade, 1.35);        // 越靠边越淡
+
+          var len = (major ? L_MAJ : L_MAJ * 0.42) * (k / k0);
+          var alpha = (major ? 0.7 : 0.3) * fade;
+          if (alpha < 0.014) continue;
+
+          ctx.fillStyle = 'rgba(10,10,10,' + alpha.toFixed(3) + ')';
+          var hgt = major ? 1.4 : 1;
+          ctx.fillRect(railX - len, y - hgt / 2, len, hgt);
+
+          if (major) hits.push({ u: Math.round(u), y: y });
+        }
+
+        /* 中心指针（固定不动，压在刻度之上） */
+        var nl = L_MAJ * 1.16;
+        var p = 1 - (performance.now() - pulseAt) / 200;
+        var ph = 1 + (p > 0 ? p : 0) * 0.9;
+        ctx.fillStyle = '#256f82';
+        ctx.fillRect(railX - nl, cy - ph, nl + (W - railX), ph * 2);
+      }
+
+      function syncIndex() {
+        var idx = Math.max(0, Math.min(N - 1, Math.round(pos)));
+        if (idx === lastIdx) return;
+        lastIdx = idx;
+        var n = idx + 1;
+        readout.textContent = (n < 10 ? '0' : '') + n + ' / ' + N;
+        host.setAttribute('aria-valuemax', String(N));
+        host.setAttribute('aria-valuenow', String(n));
+        host.setAttribute('aria-valuetext',
+          (heads[idx].textContent || '').replace(/[（(]第[^）)]*[）)]/g, '').replace(/\s+/g, ' ').trim());
+      }
+
+      /* ============ 滚动（经文 1:1 跟随） ============ */
+      function pushScroll(y) {
+        if (Math.abs(y - lastY) < 0.4) return;
+        lastY = y;
+        var lenis = window.__lenis;
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          try { lenis.scrollTo(y, { immediate: true, force: true }); return; } catch (err) { /* 退回原生 */ }
+        }
+        window.scrollTo(0, y);
+      }
+
+      /* ============ 吸附 ============ */
+      function beginSnap(target) {
+        target = Math.max(0, Math.min(N - 1, target));
+        if (REDUCED) {
+          pos = target; mode = 'idle';
+          pushScroll(scrollForPos(pos));
+          draw(); syncIndex();
+          return;
+        }
+        var d = Math.abs(target - pos);
+        snapFrom = pos;
+        snapTo = target;
+        snapT0 = performance.now();
+        snapDur = 200 + Math.min(430, d * 165);
+        mode = 'snap';
+        if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); }
+      }
+
+      /* ============ 主循环 ============ */
+      function tick(now) {
+        raf = 0;
+        var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+        lastT = now;
+
+        var before = Math.round(pos);
+        if (mode === 'coast') {
+          pos += vel * dt;
+          vel *= Math.exp(-FRICTION * dt);
+          if (pos < 0) { pos = 0; vel = 0; }
+          else if (pos > N - 1) { pos = N - 1; vel = 0; }
+          if (Math.abs(vel) < V_MIN) beginSnap(Math.round(pos + vel / FRICTION));
+        } else if (mode === 'snap') {
+          var t = snapDur > 0 ? Math.min(1, (now - snapT0) / snapDur) : 1;
+          var e = 1 - Math.pow(1 - t, 3);
+          pos = snapFrom + (snapTo - snapFrom) * e;
+          if (t >= 1) { pos = snapTo; mode = 'idle'; }
+        }
+
+        if (Math.round(pos) !== before) pulseAt = now;
+        if (mode !== 'idle') pushScroll(scrollForPos(pos));
+
+        draw();
+        syncIndex();
+
+        if ((mode === 'coast' || mode === 'snap') && !raf) raf = requestAnimationFrame(tick);
+      }
+
+      /* ============ 指针 ============ */
+      host.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!W) return;
+        dragging = true;
+        mode = 'drag';
+        vel = 0;
+        dragY0 = e.clientY;
+        dragPos0 = pos;
+        downX = e.clientX; downY = e.clientY; moved = false;
+        samples = [{ t: performance.now(), y: e.clientY }];
+        host.classList.add('is-dragging');
+        try { host.setPointerCapture(e.pointerId); } catch (err) { /* 老浏览器忽略 */ }
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        try { host.focus({ preventScroll: true }); } catch (err) { host.focus(); }
+        e.preventDefault();
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        if (Math.abs(e.clientY - downY) > 3 || Math.abs(e.clientX - downX) > 3) moved = true;
+
+        var was = Math.round(pos);
+        pos = rubber(dragPos0 - (e.clientY - dragY0) * unitsPerPx());
+        if (Math.round(pos) !== was) pulseAt = performance.now();
+        pushScroll(scrollForPos(pos));
+        draw();
+        syncIndex();
+
+        samples.push({ t: performance.now(), y: e.clientY });
+        if (samples.length > 24) samples.shift();
+        e.preventDefault();
+      }, { passive: false });
+
+      function release(e) {
+        if (!dragging) return;
+        dragging = false;
+        host.classList.remove('is-dragging');
+        try { host.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+
+        var now = performance.now();
+
+        /* 没怎么动 → 当成「点刻度」：跳到最近的那一条 */
+        if (!moved) {
+          var r = host.getBoundingClientRect();
+          var y = e.clientY - r.top;
+          var best = -1, bd = 1e9;
+          for (var i = 0; i < hits.length; i++) {
+            var d = Math.abs(hits[i].y - y);
+            if (d < bd) { bd = d; best = i; }
+          }
+          beginSnap(best >= 0 && bd < Math.max(26, H * 0.08) ? hits[best].u : Math.round(pos));
+          return;
+        }
+
+        /* 取最近 110ms 的位移算速度（甩动惯性） */
+        var v = 0, recent = [];
+        for (var j = 0; j < samples.length; j++) {
+          if (now - samples[j].t < 110) recent.push(samples[j]);
+        }
+        if (recent.length > 1) {
+          var a = recent[0], b = recent[recent.length - 1];
+          var dt = b.t - a.t;
+          if (dt > 6) v = (b.y - a.y) / dt * 1000;
+        }
+        v = -v * unitsPerPx();
+        if (v > V_MAX) v = V_MAX;
+        if (v < -V_MAX) v = -V_MAX;
+
+        if (pos < 0 || pos > N - 1 || Math.abs(v) < V_MIN) {
+          vel = 0;
+          beginSnap(Math.round(pos + v / FRICTION));
+        } else {
+          vel = v;
+          mode = 'coast';
+          lastT = 0;
+          if (!raf) raf = requestAnimationFrame(tick);
+        }
+      }
+
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', function (e) {
+        if (!dragging) return;
+        dragging = false;
+        host.classList.remove('is-dragging');
+        beginSnap(Math.round(pos));
+      });
+
+      /* ============ 滚轮 / 键盘 ============ */
+      host.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        if (dragging || !W) return;
+        var dy = e.deltaY;
+        if (e.deltaMode === 1) dy *= 16;
+        else if (e.deltaMode === 2) dy *= (window.innerHeight || 800);
+        mode = 'coast';
+        vel = Math.max(-V_MAX, Math.min(V_MAX, vel + dy * 0.026));
+        lastT = 0;
+        if (!raf) raf = requestAnimationFrame(tick);
+      }, { passive: false });
+
+      host.addEventListener('keydown', function (e) {
+        var step;
+        switch (e.key) {
+          case 'ArrowUp': case 'ArrowLeft': step = -1; break;
+          case 'ArrowDown': case 'ArrowRight': step = 1; break;
+          case 'PageUp': step = -5; break;
+          case 'PageDown': step = 5; break;
+          case 'Home': step = -N; break;
+          case 'End': step = N; break;
+          default: return;
+        }
+        e.preventDefault();
+        beginSnap((mode === 'snap' ? snapTo : Math.round(pos)) + step);
+      });
+
+      /* ============ 显示 / 同步 ============ */
+      function updateVisible() {
+        var vh = window.innerHeight;
+        var r = article.getBoundingClientRect();
+        var on = r.bottom > 120 && r.top < vh - 120;
+        /* 页脚是深底，墨色刻度会彻底看不见：盘的下沿一碰到页脚就收起来 */
+        if (on && footer) {
+          var bottom = vh * 0.5 + host.offsetHeight * 0.5 + 44;
+          if (footer.getBoundingClientRect().top < bottom) on = false;
+        }
+        host.classList.toggle('is-on', on);
+      }
+
+      window.addEventListener('scroll', function () {
+        if (mode !== 'idle') return;          // 正在由刻度盘驱动，别互相打架
+        var y = window.scrollY || window.pageYOffset || 0;
+        lastY = y;
+        updateVisible();
+        if (!host.classList.contains('is-on')) return;
+        pos = posForScroll(y);
+        draw();
+        syncIndex();
+      }, { passive: true });
+
+      window.addEventListener('resize', function () {
+        if (!size()) return;
+        measure();
+        if (mode === 'idle') pos = posForScroll(window.scrollY || 0);
+        draw(); syncIndex(); updateVisible();
+      });
+
+      /* ============ 启动 ============ */
+      function reset() {
+        measure();
+        if (mode === 'idle') pos = posForScroll(window.scrollY || 0);
+        draw(); syncIndex(); updateVisible();
+      }
+
+      if (size()) reset();
+      window.addEventListener('load', function () { if (size()) reset(); });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { if (size()) reset(); });
+      }
+    })();
+  </script>
+
   <script>
     /* 骨架屏：等页面 load 后淡出，超时兜底防止一直遮挡 */
     (function () {
