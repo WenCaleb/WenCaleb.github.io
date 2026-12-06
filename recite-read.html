@@ -399,7 +399,9 @@
       transition: opacity 640ms var(--ease-out), visibility 0s;
     }
     .dial.is-dragging { cursor: grabbing; }
+    /* 焦点框只留给键盘：指针拖动时不画框，保持纯刻度 */
     .dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+    .dial[data-pointer]:focus-visible { outline: none; }
     .dial-canvas { display: block; width: 100%; height: 100%; }
     .dial-read {
       position: absolute;
@@ -1247,9 +1249,15 @@
         host.classList.add('is-dragging');
         try { host.setPointerCapture(e.pointerId); } catch (err) { /* 老浏览器忽略 */ }
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        /* 指针模态：标记一下，别让 focus() 带出焦点框（纯刻度） */
+        host.dataset.pointer = '1';
         try { host.focus({ preventScroll: true }); } catch (err) { host.focus(); }
         e.preventDefault();
       });
+
+      /* 一旦用键盘操作，焦点框就该回来（可访问性） */
+      host.addEventListener('keydown', function () { delete host.dataset.pointer; });
+      host.addEventListener('blur', function () { delete host.dataset.pointer; });
 
       window.addEventListener('pointermove', function (e) {
         if (!dragging) return;
