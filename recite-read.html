@@ -391,6 +391,7 @@
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       outline: none;
     }
@@ -402,7 +403,7 @@
     /* 焦点框只留给键盘：指针拖动时不画框，保持纯刻度 */
     .dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
     .dial[data-pointer]:focus-visible { outline: none; }
-    .dial-canvas { display: block; width: 100%; height: 100%; }
+    .dial-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .dial-read {
       position: absolute;
       right: 0; bottom: -1.9rem;
@@ -1013,7 +1014,8 @@
 
       var FRICTION = 3.1;   // 惯性阻尼系数（1/s）
       var V_MIN = 0.8;      // 低于此速度就开始吸附
-      var V_MAX = 55;       // 甩动速度上限（段/秒）
+      var V_MAX = 55;       // 滚轮 / 鼠标甩动速度上限（段/秒）
+      var V_MAX_TOUCH = 26; // 手指甩动速度上限：再高就只剩「闪」了
 
       /* —— 几何（size() 里算） —— */
       var W = 0, H = 0, dpr = 1, cy = 0, railX = 0, R = 0, CAM = 0, k0 = 1, L_MAJ = 32;
@@ -1037,19 +1039,24 @@
       /* ============ 几何 ============ */
       function size() {
         var r = host.getBoundingClientRect();
-        W = Math.round(r.width);
-        H = Math.round(r.height);
-        if (W < 20 || H < 60) return false;
-        dpr = Math.min(2.5, window.devicePixelRatio || 1);
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        railX = W - Math.max(4, Math.round(W * 0.11));
-        cy = H / 2;
-        R = H * 0.46;                // 鼓面半径
-        CAM = R * 2.6;               // 相机距离
-        k0 = CAM / (CAM - R);        // 中心处投影放大率（归一化基准）
-        L_MAJ = Math.min(32, Math.max(12, W * 0.55));
+        var w = Math.round(r.width);
+        var h = Math.round(r.height);
+        if (w < 20 || h < 60) return false;
+        var d = Math.min(2.5, window.devicePixelRatio || 1);
+        /* 尺寸和像素比都没变就别碰 canvas：重新赋 width 会清空画布，
+           手机上地址栏一收一放就触发一次 resize，刻度盘会跟着「闪白」 */
+        if (w !== W || h !== H || d !== dpr || !canvas.width) {
+          W = w; H = h; dpr = d;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          railX = W - Math.max(4, Math.round(W * 0.11));
+          cy = H / 2;
+          R = H * 0.46;                // 鼓面半径
+          CAM = R * 2.6;               // 相机距离
+          k0 = CAM / (CAM - R);        // 中心处投影放大率（归一化基准）
+          L_MAJ = Math.min(32, Math.max(12, W * 0.55));
+        }
         return true;
       }
 
@@ -1095,10 +1102,20 @@
         return d > 0 ? lo + (y - tops[lo]) / d : lo;
       }
 
-      /* 中心处 1 段对应多少像素（拖动 1:1 的依据） */
+      /* 手指每移动 1px 走过多少段。
+         几何上 1 段的像素跨度是 R·k0·STEP ≈ 0.142·盘高：桌面（盘高 380）
+         约 54px，窄屏（盘高 300）只有 38px —— 同一个手势比桌面灵敏四成，
+         手指一划就是一大片，看着像在「闪」。
+         所以按盘高给一个略低于几何值的跨度（约 0.155·H），既保留「刻度
+         贴着手指走」的手感，又把灵敏度收到接近桌面；上限 54px/段，
+         盘高够大时就是纯几何值，桌面完全不变。 */
+      var PX_MAX = 54;
       function unitsPerPx() {
-        var px = R * k0 * STEP;
-        return px > 4 ? 1 / px : 0.02;
+        var geo = R * k0 * STEP;
+        var px = Math.max(geo, H * 0.155);
+        if (px > PX_MAX) px = PX_MAX;
+        if (!(px > 4)) px = PX_MAX;     // 尚未测量（H=0）时兜底，别除出 Infinity
+        return 1 / px;
       }
 
       /* 两端阻尼：越往外拉，越拉不动 */
@@ -1259,16 +1276,31 @@
       host.addEventListener('keydown', function () { delete host.dataset.pointer; });
       host.addEventListener('blur', function () { delete host.dataset.pointer; });
 
-      window.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        if (Math.abs(e.clientY - downY) > 3 || Math.abs(e.clientX - downX) > 3) moved = true;
+      /* 拖动：事件只记账，真正生效压到下一帧。
+         手机上 pointermove 是成簇到达的（有时一帧好几个、有时一帧没有），
+         每个都立刻 scrollTo 会让正文一顿一顿地跳；一帧只推一次就顺了。 */
+      var pendY = null, dragRaf = 0;
+
+      function applyDrag() {
+        dragRaf = 0;
+        if (pendY === null) return;
+        var yNow = pendY;
+        pendY = null;
 
         var was = Math.round(pos);
-        pos = rubber(dragPos0 - (e.clientY - dragY0) * unitsPerPx());
+        pos = rubber(dragPos0 - (yNow - dragY0) * unitsPerPx());
         if (Math.round(pos) !== was) pulseAt = performance.now();
         pushScroll(scrollForPos(pos));
         draw();
         syncIndex();
+      }
+
+      window.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        if (Math.abs(e.clientY - downY) > 3 || Math.abs(e.clientX - downX) > 3) moved = true;
+
+        pendY = e.clientY;
+        if (!dragRaf) dragRaf = requestAnimationFrame(applyDrag);
 
         samples.push({ t: performance.now(), y: e.clientY });
         if (samples.length > 24) samples.shift();
@@ -1277,6 +1309,10 @@
 
       function release(e) {
         if (!dragging) return;
+        /* 把还没落地的那一帧补上，松手时不会「少一截」 */
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+        applyDrag();
+
         dragging = false;
         host.classList.remove('is-dragging');
         try { host.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
@@ -1307,8 +1343,11 @@
           if (dt > 6) v = (b.y - a.y) / dt * 1000;
         }
         v = -v * unitsPerPx();
-        if (v > V_MAX) v = V_MAX;
-        if (v < -V_MAX) v = -V_MAX;
+        /* 手指甩起来比鼠标快得多，同一套上限会让一划飞出小半篇，
+           看起来就是「一闪而过」。触屏单独收一收。 */
+        var lim = (e.pointerType && e.pointerType !== 'mouse') ? V_MAX_TOUCH : V_MAX;
+        if (v > lim) v = lim;
+        if (v < -lim) v = -lim;
 
         if (pos < 0 || pos > N - 1 || Math.abs(v) < V_MIN) {
           vel = 0;
@@ -1324,6 +1363,8 @@
       window.addEventListener('pointerup', release);
       window.addEventListener('pointercancel', function (e) {
         if (!dragging) return;
+        if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+        applyDrag();
         dragging = false;
         host.classList.remove('is-dragging');
         beginSnap(Math.round(pos));
@@ -1381,21 +1422,38 @@
         syncIndex();
       }, { passive: true });
 
+      /* 手机地址栏收起/展开只改视口高度，一收一放就是一次 resize。
+         如果照单全收，measure() 会按新的 innerHeight*0.44 重排锚点，
+         正文整体漂移几十像素 —— 手指还在屏幕上时，这就是「闪」。
+         所以：交互中一律不重排；只有宽度变了或高度变化很大（旋转、
+         分屏）才真正重新测量。 */
+      var lastW = 0, lastH = 0;
+
       window.addEventListener('resize', function () {
+        var w = window.innerWidth || 0;
+        var h = window.innerHeight || 0;
+        if (dragging || mode !== 'idle') { lastW = w; return; }
+        if (w === lastW && Math.abs(h - lastH) < 140) return;
+        lastW = w; lastH = h;
         if (!size()) return;
         measure();
-        if (mode === 'idle') pos = posForScroll(window.scrollY || 0);
+        pos = posForScroll(window.scrollY || 0);
         draw(); syncIndex(); updateVisible();
       });
 
       /* ============ 启动 ============ */
       function reset() {
+        /* 手机上字体/图片可能晚于首次交互才加载完，若这时重排锚点，
+           手指正按在刻度盘上，正文就会整体跳一下。交互中一律不重排。 */
+        if (dragging || mode !== 'idle') return;
         measure();
-        if (mode === 'idle') pos = posForScroll(window.scrollY || 0);
+        pos = posForScroll(window.scrollY || 0);
         draw(); syncIndex(); updateVisible();
       }
 
       if (size()) reset();
+      lastW = window.innerWidth || 0;
+      lastH = window.innerHeight || 0;
       window.addEventListener('load', function () { if (size()) reset(); });
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(function () { if (size()) reset(); });
