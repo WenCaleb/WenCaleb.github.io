@@ -649,7 +649,13 @@
         }
         chipsEl.addEventListener('pointerup', railEnd);
         chipsEl.addEventListener('pointercancel', railEnd);
-        chipsEl.addEventListener('lostpointercapture', railEnd);
+        /* 同卡片组：按在某个 chip 上时，捕获从 chip 转移到轨道也会触发
+           lostpointercapture，不能当成松手，否则只能从标签缝隙里拖。 */
+        chipsEl.addEventListener('lostpointercapture', function (ev) {
+          if (!railDrag || ev.pointerId !== railDrag.id) return;
+          if (ev.target !== chipsEl) return;
+          railEnd(ev);
+        });
         chipsEl.addEventListener('click', function (ev) {
           if (!railMoved) return;
           railMoved = false;
@@ -910,7 +916,17 @@
         }
         grid.addEventListener('pointerup', endDrag);
         grid.addEventListener('pointercancel', endDrag);
-        grid.addEventListener('lostpointercapture', endDrag);
+        /* 不能直接把 lostpointercapture 绑成 endDrag：
+           手指按在卡片上时，浏览器先把指针隐式捕获给卡片 <a>，我们随后
+           setPointerCapture 到 .cards，这一次「转移」同样会派发
+           lostpointercapture 并冒泡到 grid —— 拖动刚起步就被当成松手，
+           于是只有按在卡片下方（目标就是 .cards）时才能拖。
+           只在 .cards 自己丢了捕获（ev.target 就是它）时才收尾。 */
+        grid.addEventListener('lostpointercapture', function (ev) {
+          if (!drag || ev.pointerId !== drag.id) return;
+          if (ev.target !== grid) return;
+          endDrag(ev);
+        });
         grid.addEventListener('click', function (ev) {
           if (!cardMoved) return;
           cardMoved = false;

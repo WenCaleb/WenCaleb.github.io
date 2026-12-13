@@ -111,25 +111,48 @@ a { color: inherit; }
   padding: var(--margin);
   background: var(--bg);
 }
-/* 长页面上导航吸顶：滚动到一半还能直接跳走，不用回到顶部 */
+/* 长页面上导航吸顶：滚动到一半还能直接跳走，不用回到顶部。
+   不用分割线：底部那条 1px 会把页面切成两段。
+   改成「上实下虚」的渐隐毛玻璃 —— 顶部留一层薄色托住文字，
+   越往下背景越透、模糊越散，最后完全融进内容里。
+   渐变与模糊都画在 ::before 上，文字不受 mask 影响。 */
 .nav--sticky {
   position: sticky; top: 0;
-  background: var(--bg);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--t-hover) ease;
+  background: transparent;
+  border-bottom: 0;
 }
-@supports (backdrop-filter: blur(1px)) {
-  .nav--sticky {
-    background: rgba(222, 218, 211, 0.94);
-    -webkit-backdrop-filter: saturate(180%) blur(14px);
-            backdrop-filter: saturate(180%) blur(14px);
-  }
+.nav--sticky::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  pointer-events: none;
+  /* rgba(222,218,211,.9) 就是 --bg(#dedad3) 的九成，直接写值省一次 color-mix */
+  background: rgba(222, 218, 211, 0.9);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+          backdrop-filter: saturate(170%) blur(18px);
+  /* 渐隐带用「距底固定 18px」而不是百分比：
+     导航高度会变（手机单行 85px / 正文页双行 133px），
+     按 18% 算的话双行页的淡出点会正好压在第二行文字上。
+     固定值让任何高度的导航都留得住文字，且没有硬边。 */
+  --nav-fade: 18px;
+  -webkit-mask-image: linear-gradient(to bottom,
+    #000 calc(100% - var(--nav-fade)),
+    rgba(0, 0, 0, 0.72) calc(100% - 11px),
+    rgba(0, 0, 0, 0.3) calc(100% - 5px),
+    transparent 100%);
+          mask-image: linear-gradient(to bottom,
+    #000 calc(100% - var(--nav-fade)),
+    rgba(0, 0, 0, 0.72) calc(100% - 11px),
+    rgba(0, 0, 0, 0.3) calc(100% - 5px),
+    transparent 100%);
 }
-.nav--stuck { border-bottom-color: var(--hairline); }
+/* 不支持 backdrop-filter 时退回更实的底色，保证文字可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav--sticky::before { background: rgba(222, 218, 211, 0.97); }
+}
+.nav--sticky { transition: transform 320ms var(--ease-out); }
 /* 页脚进入视口时收起（chrome.js 控制），给结束卡让出整屏。
    用 !important 是因为开场动效由 GSAP 写内联 transform，内联样式优先级高于类规则。 */
 .nav--hidden { transform: translateY(-101%) !important; }
-.nav--sticky { transition: border-color var(--t-hover) ease, transform 320ms var(--ease-out); }
 .nav--hidden:focus-within { transform: none !important; }
 
 /* 吸顶导航会盖住锚点目标，滚动时留出导航高度 */
