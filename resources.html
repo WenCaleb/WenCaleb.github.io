@@ -232,6 +232,10 @@
     .js .page-action { display: inline-flex; }
     .page-action:hover { background: #2c2b28; }
     .page-action:active { filter: brightness(1.25); }
+    /* display:flex / inline-flex 会盖掉 [hidden]（作者样式优先于 UA 的 [hidden] 规则），
+       数据没生成时这两块必须显式关掉，否则会留下点不动的搜索框和随机按钮 */
+    .searchbar[hidden],
+    .page-action[hidden] { display: none; }
 
     /* ---------- Cover Flow：iPod 式景深卡组 ---------- */
     .cards {
@@ -621,7 +625,7 @@
               renderChips(); renderList();
             }));
           });
-          if (tagList.length > shown.length) {
+          if (tagsExpanded || tagList.length > shown.length) {
             var toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'chip';
@@ -682,7 +686,9 @@
           if (!railDrag.on) {
             if (Math.abs(dx) < RAIL_SLOP && Math.abs(ev.clientY - railDrag.y) < RAIL_SLOP) return;
             railDrag.on = true;
-            chipsEl.setPointerCapture(ev.pointerId);
+            /* 指针可能已经被浏览器取消（原生滚动接管 / 触屏抬起），此时会抛
+               NotFoundError，整段 pointermove 后半截就断了，拖动直接失效 */
+            try { chipsEl.setPointerCapture(ev.pointerId); } catch (err) {}
             chipsEl.classList.add('is-dragging');
           }
           var dt = Math.max(now - railDrag.t, 1);
@@ -935,7 +941,8 @@
           var dt = Math.max(now - drag.t, 1);
           if (!drag.moved && Math.abs(ev.clientX - drag.x0) > 4) {
             drag.moved = true;
-            grid.setPointerCapture(ev.pointerId);
+            /* 同 chips：捕获失败不该让后面的位移计算整段跳过 */
+            try { grid.setPointerCapture(ev.pointerId); } catch (err) {}
             grid.classList.add('dragging');
           }
           if (drag.moved) pos -= dx / step;
@@ -1093,7 +1100,9 @@
           }
         });
         document.addEventListener('keydown', function (ev) {
-          if (ev.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+          var active = document.activeElement;
+          var tag = active && active.tagName ? active.tagName : '';
+          if (ev.key === '/' && !/^(INPUT|TEXTAREA)$/.test(tag)) {
             ev.preventDefault(); qInput.focus();
           }
         });

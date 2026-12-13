@@ -1,0 +1,10 @@
+# 本地审计产物：截图与探针脚本，不发布、不进仓库
+.audit/
+
+# 依赖与系统垃圾
+node_modules/
+Thumbs.db
+.DS_Store
+
+# GitHub API token（可选，用于提高构建时的抓取限额）
+.github-token

@@ -58,8 +58,12 @@ html.is-leaving body { opacity: 0; }
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: none; }
 }
+/* 注意：这里不能写 fill-mode both / forwards。
+   动画结束后填充值会一直压在内联样式之上（动画来源高于内联样式），
+   阅读页聚焦态的视差位移会被 transform:none 顶掉 —— 那段代码就永远动不了。
+   本动画没有 delay，去掉填充不影响观感：结束帧和元素自身样式本来就一致。 */
 html.is-ready main,
-html.is-ready .hero { animation: page-enter 320ms ease-out both; }
+html.is-ready .hero { animation: page-enter 320ms ease-out; }
 @keyframes nav-flash {
   0%, 100% { filter: brightness(1); }
   45%      { filter: brightness(1.45); }

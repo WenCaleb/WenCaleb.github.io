@@ -418,6 +418,57 @@
     .dial:hover .dial-read,
     .dial.is-dragging .dial-read { color: var(--accent); }
 
+    /* ---------- 聚焦态：长按放大 · 页面高斯模糊 ----------
+       拖的时候不再真的滚动页面（手机上那才是「闪屏」的根源：每一帧都在
+       改 scrollTop，地址栏、原生滚动、Lenis 全来抢方向盘），而是给内容
+       加一层 GPU 位移；松手落定后再一次性跳到真实位置。整页是糊的，
+       所以那一下的切换看不出来。 */
+    .dial-veil {
+      position: fixed; inset: 0;
+      z-index: 55;
+      background: rgba(222, 218, 211, 0.26);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      touch-action: none;
+      transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
+    }
+    .dial-veil.is-on {
+      opacity: 1; visibility: visible;
+      pointer-events: auto;
+      transition: opacity 240ms var(--ease-out), visibility 0s;
+    }
+
+    /* 被虚化的三块：导航 / 正文 / 页脚 */
+    .dial-blur .nav,
+    .dial-blur #read,
+    .dial-blur .footer { filter: blur(8px); }
+
+    .dial.is-focus {
+      width: min(320px, 76vw);
+      height: min(72vh, 620px);
+      right: 0;
+      z-index: 60;
+      opacity: 1;
+      visibility: visible;
+      cursor: grabbing;
+      background: linear-gradient(to left,
+        rgba(222, 218, 211, 0.97) 0,
+        rgba(222, 218, 211, 0.96) 60%,
+        rgba(222, 218, 211, 0.55) 84%,
+        rgba(222, 218, 211, 0) 100%);
+      /* 上下两端淡出，否则那块纸色底板会在盘顶/盘底切出一条硬边 */
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%);
+      animation: dial-pop 300ms var(--ease-out) both;
+    }
+    /* 聚焦态里标签自己会高亮中间那条，读数就多余了（还会和最后一条标签打架） */
+    .dial.is-focus .dial-read { display: none; }
+    @keyframes dial-pop {
+      from { transform: translateY(-50%) scale(0.93); opacity: 0; }
+      to   { transform: translateY(-50%) scale(1); opacity: 1; }
+    }
+
     @media (max-width: 59.99em) {
       .dial { width: 34px; height: min(42vh, 300px); right: 0.15rem; }
       .dial.is-on { opacity: 0.72; }
@@ -429,6 +480,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .dial, .dial.is-on, .dial-read { transition: none; }
+      .dial.is-focus { animation: none; }
+      .dial-veil, .dial-veil.is-on { transition: none; }
     }
   </style>
   <noscript><style>.skeleton { display: none; } .dial { display: none; }</style></noscript>
@@ -459,6 +512,9 @@
       <p class="read-meta reveal" id="read-meta"></p>
     </section>
     <article class="read-article" id="read-article" hidden></article>
+    <noscript>
+      <div class="read-error"><p>经文由脚本按 <code>?f=</code> 参数读取并渲染，需要打开 JavaScript 才能阅读。</p></div>
+    </noscript>
     <div class="read-error" id="read-error" hidden>
       <p>这个文件暂时打不开。<br>如果在本地看，需要通过本地服务器访问（直接双击文件会被浏览器拦下）；在线上不会遇到这个问题。</p>
     </div>
@@ -479,6 +535,9 @@
       </div>
     </section>
   </main>
+
+  <!-- 聚焦态遮罩：长按刻度盘时铺满全屏，压暗被虚化的页面，同时接管拖动 -->
+  <div class="dial-veil" id="dial-veil" aria-hidden="true"></div>
 
   <!-- 右侧刻度盘：保险柜式经文定位（无 JS / 内容缺失时不显示） -->
   <div class="dial" id="dial" role="slider" tabindex="0"
@@ -689,7 +748,7 @@
 
   <!-- 抽背 / 考考自己 浮窗 -->
   <div class="qz-modal" id="qz-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="背诵测试">
-    <div class="qz-panel">
+    <div class="qz-panel" id="qz-panel" tabindex="-1">
       <div class="qz-head">
         <span class="qz-title" id="qz-title">抽背</span>
         <button type="button" class="qz-close" id="qz-close" aria-label="关闭">✕</button>
@@ -709,6 +768,7 @@
     (function () {
       var modal = document.getElementById('qz-modal');
       if (!modal) return;
+      var panel = document.getElementById('qz-panel');
       var elTitle = document.getElementById('qz-title');
       var elModes = document.getElementById('qz-modes');
       var elStage = document.getElementById('qz-stage');
@@ -727,8 +787,18 @@
       var lastDraw = -1;
       var current = null;
       var busy = false;      // 防止自评按钮被连点导致跳题
+      var lastFocus = null;  // 打开弹窗前焦点所在元素，关闭时还回去
 
       var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* 弹窗内当前可见、可聚焦的元素（隐藏的按钮 getClientRects 为空） */
+      function focusables() {
+        if (!panel) return [];
+        return Array.prototype.filter.call(
+          panel.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+          function (el) { return el.getClientRects().length > 0; }
+        );
+      }
 
       function shuffle(a) {
         a = a.slice();
@@ -767,6 +837,10 @@
       }
 
       function open(e) {
+        var wasOpen = modal.classList.contains('is-open');
+        /* 记住是谁打开的，关掉时把焦点还回去（否则焦点掉到 body，键盘用户直接迷路） */
+        if (!wasOpen) lastFocus = document.activeElement;
+
         if (!SECTIONS.length) {
           elStage.innerHTML = '<p class="qz-text">这份清单还没有可背的内容。</p>';
           elActions.innerHTML = ''; elProgress.textContent = '';
@@ -774,6 +848,7 @@
           modal.setAttribute('aria-hidden', 'false');
           document.body.style.overflow = 'hidden';
           if (window.__lenis) window.__lenis.stop();
+          if (panel) panel.focus();
           return;
         }
         engine = e; results = []; idx = 0; drawCount = 0; lastDraw = -1;
@@ -784,7 +859,7 @@
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        render();
+        render();   /* render 末尾会把焦点送进弹窗 */
       }
       function close() {
         modal.classList.remove('is-open');
@@ -792,6 +867,8 @@
         document.body.style.overflow = '';
         if (window.__lenis) window.__lenis.start();
         engine = null;
+        if (lastFocus && lastFocus.focus && !modal.contains(lastFocus)) lastFocus.focus();
+        lastFocus = null;
       }
 
       function render() {
@@ -852,6 +929,16 @@
         });
         elActions.appendChild(revealBtn);
         elStage.scrollTop = 0;
+        keepFocus();
+      }
+
+      /* stage / actions 一重建，原来持有焦点的按钮就不在 DOM 里了，焦点掉回 body，
+         接着按 Tab 就跑到弹窗背后的页面上。这里把焦点接回弹窗内的主操作上。 */
+      function keepFocus() {
+        if (!modal.classList.contains('is-open')) return;
+        if (modal.contains(document.activeElement)) return;
+        var next = elActions.querySelector('button') || panel;
+        if (next && next.focus) next.focus();
       }
 
       function showEval() {
@@ -867,6 +954,7 @@
         no.addEventListener('click', function () { judge(false); });
         elActions.appendChild(ok);
         elActions.appendChild(no);
+        keepFocus();
       }
 
       function judge(ok) {
@@ -969,6 +1057,28 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
       });
+
+      /* 焦点陷阱：Tab / Shift+Tab 只在弹窗里循环。
+         没有这一层，键盘用户按几下 Tab 就跑到背后的正文和页脚上去了 ——
+         视觉上还停在弹窗里，操作却已经发生在看不见的地方。 */
+      if (panel) {
+        panel.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Tab') return;
+          var list = focusables();
+          if (!list.length) { ev.preventDefault(); return; }
+          var first = list[0];
+          var last = list[list.length - 1];
+          var active = document.activeElement;
+          var outside = !panel.contains(active);
+          if (ev.shiftKey) {
+            if (outside || active === first || active === panel) {
+              ev.preventDefault(); last.focus();
+            }
+          } else if (outside || active === last) {
+            ev.preventDefault(); first.focus();
+          }
+        });
+      }
     })();
   </script>
   <!-- ============================================================
@@ -1005,6 +1115,8 @@
       var canvas = host.querySelector('.dial-canvas');
       var readout = host.querySelector('.dial-read');
       var ctx = canvas.getContext('2d');
+      var read = document.getElementById('read');
+      var veil = document.getElementById('dial-veil');
 
       var N = heads.length;
       var STEP = Math.min(0.34, Math.max(0.19, Math.PI * 2 / N));  // 每段的圆心角
@@ -1036,11 +1148,39 @@
       var downX = 0, downY = 0, moved = false;
       var samples = [];
 
+      /* —— 聚焦态（长按展开） —— */
+      var focus = false;           // 是否处于聚焦态
+      var focusPos0 = 0;           // 进入时的 pos，算背景视差的基准
+      var lpTimer = 0;             // 长按计时器
+      var dragSource = 'dial';     // 'dial' | 'veil'
+      var lastTy = 1e9;            // 上一次施加的视差位移
+      var PARALLAX = 0.50;         // 背景跟手的比例
+      var PAR_MAX = 190;           // 背景位移的渐近上限（px），别晃得太凶
+
+      /* 刻度上的标签：第几周 · 书名章:节，例如 1·提摩太后书3:16-17 */
+      var CN_DIGIT = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+      function cn2num(s) {
+        if (s.indexOf('十') < 0) return CN_DIGIT[s] || 0;
+        var p = s.split('十');
+        var tens = p[0] ? (CN_DIGIT[p[0]] || 0) : 1;
+        var ones = p[1] ? (CN_DIGIT[p[1]] || 0) : 0;
+        return tens * 10 + ones;
+      }
+      var LABELS = heads.map(function (h, i) {
+        var raw = (h.textContent || '').replace(/\s+/g, ' ').trim();
+        var m = raw.match(/第([一二三四五六七八九十]+)周/);
+        var week = m ? cn2num(m[1]) : (i + 1);
+        var ref = raw.replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim();
+        return week + '·' + ref;
+      });
+      var FONT_LABEL = '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+
       /* ============ 几何 ============ */
       function size() {
-        var r = host.getBoundingClientRect();
-        var w = Math.round(r.width);
-        var h = Math.round(r.height);
+        /* 用 clientWidth/Height 而不是 getBoundingClientRect：展开动画里
+           有个 scale()，取 rect 会拿到被缩放过的尺寸，画布就会跟着糊 */
+        var w = host.clientWidth;
+        var h = host.clientHeight;
         if (w < 20 || h < 60) return false;
         var d = Math.min(2.5, window.devicePixelRatio || 1);
         /* 尺寸和像素比都没变就别碰 canvas：重新赋 width 会清空画布，
@@ -1050,13 +1190,14 @@
           canvas.width = Math.round(W * dpr);
           canvas.height = Math.round(H * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          railX = W - Math.max(4, Math.round(W * 0.11));
-          cy = H / 2;
-          R = H * 0.46;                // 鼓面半径
-          CAM = R * 2.6;               // 相机距离
-          k0 = CAM / (CAM - R);        // 中心处投影放大率（归一化基准）
-          L_MAJ = Math.min(32, Math.max(12, W * 0.55));
         }
+        /* 这几个只跟尺寸和形态有关，每次重算，代价可忽略 */
+        railX = W - (focus ? 26 : Math.max(4, Math.round(W * 0.11)));
+        cy = H / 2;
+        R = H * 0.46;                // 鼓面半径
+        CAM = R * 2.6;               // 相机距离
+        k0 = CAM / (CAM - R);        // 中心处投影放大率（归一化基准）
+        L_MAJ = focus ? 26 : Math.min(32, Math.max(12, W * 0.55));
         return true;
       }
 
@@ -1131,6 +1272,26 @@
         return p;
       }
 
+      /* 聚焦态：在刻度左侧写「第几周 · 书名章:节」。
+         字号和透明度都跟着透视走 —— 中间最大最清楚，往两头缩、淡。
+         离正中最近的那条用青蓝加粗，一眼看出「现在选的是哪一段」，
+         因为拖动过程中指针可能停在两条刻度之间。 */
+      function drawLabel(u, y, kk, len, fade, isCenter) {
+        var idx = Math.round(u);
+        if (idx < 0 || idx >= N) return;
+        var a = isCenter ? 1 : 0.92 * Math.pow(fade, 0.75);
+        if (a < 0.06) return;
+        var fs = 13 * kk;
+        if (fs > 15) fs = 15;
+        else if (fs < 10.5) fs = 10.5;
+        if (isCenter) fs += 0.8;
+        ctx.font = (isCenter ? '700 ' : '500 ') + fs.toFixed(1) + 'px ' + FONT_LABEL;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isCenter ? '#256f82' : 'rgba(10,10,10,' + a.toFixed(3) + ')';
+        ctx.fillText(LABELS[idx], railX - len - 11, y);
+      }
+
       /* ============ 绘制 ============ */
       function draw() {
         if (!W) return;
@@ -1171,7 +1332,13 @@
           var hgt = major ? 1.4 : 1;
           ctx.fillRect(railX - len, y - hgt / 2, len, hgt);
 
-          if (major) hits.push({ u: Math.round(u), y: y });
+          if (major) {
+            hits.push({ u: Math.round(u), y: y });
+            /* 太靠边的标签会互相压住，只在中间一段写 */
+            if (focus && fade > 0.40) {
+              drawLabel(u, y, k / k0, len, fade, Math.round(u) === Math.round(pos));
+            }
+          }
         }
 
         /* 中心指针（固定不动，压在刻度之上） */
@@ -1205,13 +1372,79 @@
         window.scrollTo(0, y);
       }
 
+      /* 把 pos 反映到画面上。
+         普通态 = 真的滚页面；聚焦态 = 只挪背景（GPU 位移），绝不碰滚动条。 */
+      function applyPos() {
+        if (focus) setParallax();
+        else pushScroll(scrollForPos(pos));
+      }
+
+      /* 聚焦态的背景视差：位移量跟着「真实该滚多少」走，但只取一部分。
+         用软限幅（x·m/(m+|x|)）而不是硬截断：越滑越慢，但永远还在动，
+         不会出现「滑到一半背景卡死」的死手感。
+         模糊状态下这点位移已经足够看出「页面在跟我走」，又不至于让浏览器
+         每帧重绘上万像素。 */
+      function setParallax() {
+        if (!read) return;
+        var raw = (scrollForPos(pos) - scrollForPos(focusPos0)) * PARALLAX;
+        var ty = -PAR_MAX * raw / (PAR_MAX + Math.abs(raw));
+        if (Math.abs(ty - lastTy) < 0.4) return;
+        lastTy = ty;
+        read.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0)';
+      }
+
+      /* ============ 聚焦态 ============ */
+      function enterFocus() {
+        if (focus || !veil) return;
+        focus = true;
+        focusPos0 = pos;
+        lastTy = 1e9;
+        document.documentElement.classList.add('dial-blur');
+        veil.classList.add('is-on');
+        host.classList.add('is-focus');
+        host.classList.remove('is-dragging');
+        /* 盘子变大 → 几何全变，重算；锚点只看视口高度，不用重排 */
+        size();
+        /* 重新锚定拖动基准：每段对应的像素跨度变了，不重锚会跳一下。
+           长按期间手指几乎没动，用按下点当基准即可。 */
+        if (dragging) { dragPos0 = pos; dragY0 = downY; }
+        draw(); syncIndex();
+      }
+
+      function exitFocus() {
+        if (!focus) return;
+        focus = false;
+        /* 关键：真实滚动、撤掉模糊、缩小刻度盘，全部在同一帧里做完。
+           否则会有一帧「清晰的内容停在旧位置」，看起来就是跳一下。 */
+        var y = scrollForPos(pos);
+        lastY = y;
+        var lenis = window.__lenis;
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          try { lenis.scrollTo(y, { immediate: true, force: true }); }
+          catch (err) { window.scrollTo(0, y); }
+        } else {
+          window.scrollTo(0, y);
+        }
+        if (read) {
+          read.style.transform = '';
+          read.style.willChange = '';
+        }
+        lastTy = 1e9;
+        document.documentElement.classList.remove('dial-blur');
+        host.classList.remove('is-focus');
+        veil.classList.remove('is-on');
+        size();
+        draw(); syncIndex(); updateVisible();
+      }
+
       /* ============ 吸附 ============ */
       function beginSnap(target) {
         target = Math.max(0, Math.min(N - 1, target));
         if (REDUCED) {
           pos = target; mode = 'idle';
-          pushScroll(scrollForPos(pos));
+          applyPos();
           draw(); syncIndex();
+          if (focus) exitFocus();
           return;
         }
         var d = Math.abs(target - pos);
@@ -1244,33 +1477,58 @@
         }
 
         if (Math.round(pos) !== before) pulseAt = now;
-        if (mode !== 'idle') pushScroll(scrollForPos(pos));
+        if (mode !== 'idle') applyPos();
 
         draw();
         syncIndex();
+
+        /* 聚焦态：吸附停稳 → 落定真实滚动 + 收起 */
+        if (mode === 'idle' && focus) { exitFocus(); return; }
 
         if ((mode === 'coast' || mode === 'snap') && !raf) raf = requestAnimationFrame(tick);
       }
 
       /* ============ 指针 ============ */
-      host.addEventListener('pointerdown', function (e) {
+      var LP_MS = 240;             // 长按多久展开（手指）
+      var LP_MS_MOUSE = 560;       // 鼠标要按更久，免得「按住犹豫一下」就误触
+      /* 窄屏上「一拖就展开」：手机上拖那个 34px 的细条本来就按不准，
+         而拖动一旦走「真实滚页面」那条路，就可能重现闪屏。直接进聚焦态，
+         等于让手机端彻底不再走那条路。桌面保持 1:1 拖动不变。
+         想改回「只有长按才展开」，把这里改成 false 即可。 */
+      var AUTO_FOCUS_ON_DRAG = true;
+      function isNarrow() { return window.innerWidth < 960; }
+
+      function startDrag(e, source) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (!W) return;
         dragging = true;
         mode = 'drag';
         vel = 0;
+        dragSource = source;
         dragY0 = e.clientY;
         dragPos0 = pos;
         downX = e.clientX; downY = e.clientY; moved = false;
         samples = [{ t: performance.now(), y: e.clientY }];
-        host.classList.add('is-dragging');
+        if (source === 'dial') host.classList.add('is-dragging');
         try { host.setPointerCapture(e.pointerId); } catch (err) { /* 老浏览器忽略 */ }
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        /* 指针模态：标记一下，别让 focus() 带出焦点框（纯刻度） */
-        host.dataset.pointer = '1';
-        try { host.focus({ preventScroll: true }); } catch (err) { host.focus(); }
+        if (source === 'dial') {
+          /* 指针模态：标记一下，别让 focus() 带出焦点框（纯刻度） */
+          host.dataset.pointer = '1';
+          try { host.focus({ preventScroll: true }); } catch (err) { host.focus(); }
+        }
+        /* 长按展开：按住不动就进聚焦态；一开始就滑则当作普通拖动 */
+        clearTimeout(lpTimer);
+        if (!focus) {
+          lpTimer = setTimeout(function () {
+            if (dragging && !moved) enterFocus();
+          }, e.pointerType === 'mouse' ? LP_MS_MOUSE : LP_MS);
+        }
         e.preventDefault();
-      });
+      }
+
+      host.addEventListener('pointerdown', function (e) { startDrag(e, 'dial'); });
+      if (veil) veil.addEventListener('pointerdown', function (e) { startDrag(e, 'veil'); });
 
       /* 一旦用键盘操作，焦点框就该回来（可访问性） */
       host.addEventListener('keydown', function () { delete host.dataset.pointer; });
@@ -1290,7 +1548,7 @@
         var was = Math.round(pos);
         pos = rubber(dragPos0 - (yNow - dragY0) * unitsPerPx());
         if (Math.round(pos) !== was) pulseAt = performance.now();
-        pushScroll(scrollForPos(pos));
+        applyPos();
         draw();
         syncIndex();
       }
@@ -1298,6 +1556,15 @@
       window.addEventListener('pointermove', function (e) {
         if (!dragging) return;
         if (Math.abs(e.clientY - downY) > 3 || Math.abs(e.clientX - downX) > 3) moved = true;
+        /* 动了就别再等长按了（给 8px 宽容度，手指微抖不算） */
+        var far = Math.abs(e.clientY - downY) > 8 || Math.abs(e.clientX - downX) > 8;
+        if (!focus && lpTimer && far) { clearTimeout(lpTimer); lpTimer = 0; }
+
+        /* 窄屏 + 手指：一拖就展开，别走「真实滚页面」那条老路 */
+        if (!focus && far && AUTO_FOCUS_ON_DRAG && dragSource === 'dial' &&
+            e.pointerType !== 'mouse' && isNarrow()) {
+          enterFocus();
+        }
 
         pendY = e.clientY;
         if (!dragRaf) dragRaf = requestAnimationFrame(applyDrag);
@@ -1309,6 +1576,7 @@
 
       function release(e) {
         if (!dragging) return;
+        clearTimeout(lpTimer); lpTimer = 0;
         /* 把还没落地的那一帧补上，松手时不会「少一截」 */
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         applyDrag();
@@ -1321,6 +1589,9 @@
 
         /* 没怎么动 → 当成「点刻度」：跳到最近的那一条 */
         if (!moved) {
+          /* 聚焦态（或点在遮罩上）松手 = 就停在当前段，不按点击位置乱跳：
+             盘子刚放大了，手指所在的 y 已经对应到别的刻度了 */
+          if (dragSource === 'veil' || focus) { beginSnap(Math.round(pos)); return; }
           var r = host.getBoundingClientRect();
           var y = e.clientY - r.top;
           var best = -1, bd = 1e9;
@@ -1363,6 +1634,7 @@
       window.addEventListener('pointerup', release);
       window.addEventListener('pointercancel', function (e) {
         if (!dragging) return;
+        clearTimeout(lpTimer); lpTimer = 0;
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         applyDrag();
         dragging = false;
@@ -1398,8 +1670,17 @@
         beginSnap((mode === 'snap' ? snapTo : Math.round(pos)) + step);
       });
 
+      /* 聚焦态里按 Esc 收起（不改变位置） */
+      document.addEventListener('keydown', function (e) {
+        if (focus && (e.key === 'Escape' || e.key === 'Esc')) {
+          e.preventDefault();
+          beginSnap(Math.round(pos));
+        }
+      });
+
       /* ============ 显示 / 同步 ============ */
       function updateVisible() {
+        if (focus) { host.classList.add('is-on'); return; }   // 聚焦态必须常显
         var vh = window.innerHeight;
         var r = article.getBoundingClientRect();
         var on = r.bottom > 120 && r.top < vh - 120;
@@ -1412,6 +1693,7 @@
       }
 
       window.addEventListener('scroll', function () {
+        if (focus) return;                    // 聚焦态不跟页面滚动走
         if (mode !== 'idle') return;          // 正在由刻度盘驱动，别互相打架
         var y = window.scrollY || window.pageYOffset || 0;
         lastY = y;
@@ -1432,7 +1714,7 @@
       window.addEventListener('resize', function () {
         var w = window.innerWidth || 0;
         var h = window.innerHeight || 0;
-        if (dragging || mode !== 'idle') { lastW = w; return; }
+        if (dragging || mode !== 'idle' || focus) { lastW = w; return; }
         if (w === lastW && Math.abs(h - lastH) < 140) return;
         lastW = w; lastH = h;
         if (!size()) return;
@@ -1445,7 +1727,7 @@
       function reset() {
         /* 手机上字体/图片可能晚于首次交互才加载完，若这时重排锚点，
            手指正按在刻度盘上，正文就会整体跳一下。交互中一律不重排。 */
-        if (dragging || mode !== 'idle') return;
+        if (dragging || mode !== 'idle' || focus) return;
         measure();
         pos = posForScroll(window.scrollY || 0);
         draw(); syncIndex(); updateVisible();

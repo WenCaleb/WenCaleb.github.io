@@ -63,6 +63,21 @@
   function elasticOut(x) {
     return Math.pow(2, -10 * x) * Math.sin((x - 0.075) * 2 * Math.PI / 0.3) + 1;
   }
+
+  /* 位移写到独立的 translate 属性上，不写 transform。
+     [data-magnet] 基本都同时带 .reveal：开场那 1.2 秒 GSAP 正在同一个元素上补间
+     transform（translateY 28px → 0），两边每帧互相覆盖，鼠标一靠近按钮就抖。
+     translate 和 transform 是两个属性，浏览器会把它们叠加，谁也不覆盖谁。
+     老浏览器没有 translate 属性时退回原来的 transform 写法。 */
+  var useTranslateProp = ('translate' in document.documentElement.style);
+  function setShift(el, x, y) {
+    if (useTranslateProp) {
+      el.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
+    } else {
+      el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+    }
+  }
+
   document.querySelectorAll('[data-magnet]').forEach(function (btn) {
     var px = null, py = null;
     var curX = 0, curY = 0;
@@ -87,18 +102,18 @@
         if (curY * ty < 0) curY = 0;
         curX += (tx - curX) * MAG_FOLLOW;
         curY += (ty - curY) * MAG_FOLLOW;
-        btn.style.transform = 'translate(' + curX.toFixed(2) + 'px,' + curY.toFixed(2) + 'px)';
+        setShift(btn, curX, curY);
       } else if (returning) {
         var t = Math.min(1, (now - backAt) / MAG_BACK);
         var e = 1 - elasticOut(t);
         curX = startX * e;
         curY = startY * e;
-        btn.style.transform = 'translate(' + curX.toFixed(2) + 'px,' + curY.toFixed(2) + 'px)';
+        setShift(btn, curX, curY);
         if (t === 1) {
           curX = 0; curY = 0; returning = false;
-          /* 归位要写成 translate(0,0)，不能置空：
-             置空会让 CSS 的 .motion .reveal 初始态 translateY(28px) 重新生效 */
-          btn.style.transform = 'translate(0px,0px)';
+          /* 归位写成 0 而不是置空：置空会让 CSS 的 .motion .reveal 初始态
+             translateY(28px) 重新生效（transform 路径下尤为明显） */
+          setShift(btn, 0, 0);
           running = false;
           return;
         }

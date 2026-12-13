@@ -99,9 +99,14 @@ window.__motionStarted = true;
     var CHARS_FROM = { yPercent: 115, y: 0 };
     var CHARS_TO = { yPercent: 0, y: 0 };
 
-    /* —— 把文本拆成逐字遮罩结构，返回字符 span 数组（幂等） —— */
+    /* —— 把文本拆成逐字遮罩结构，返回字符 span 数组（幂等） ——
+       已拆过时必须把现有 span 交回去，不能返回空数组：
+       gsap.matchMedia 在断点切换（桌面↔手机、手机转屏）时会 revert 上一轮补间，
+       连内联 transform 一起撤掉，CSS 的 .motion .char { translateY(115%) } 随即重新生效。
+       此时若没人负责复位，标题就永久藏在 .char-wrap 的 overflow 里 —— 整块大标题消失。 */
     function splitChars(el) {
-      if (!el || el.dataset.charDone) return [];
+      if (!el) return [];
+      if (el.dataset.charDone) return Array.prototype.slice.call(el.querySelectorAll('.char'));
       var text = el.textContent;
       el.dataset.charDone = '1';
       el.setAttribute('aria-label', text);
@@ -123,12 +128,19 @@ window.__motionStarted = true;
       return list;
     }
 
-    /* —— 首页图片轮播：开场结束后才启动（由时间轴 call，而非 setTimeout） —— */
+    /* —— 首页图片轮播：开场结束后才启动（由时间轴 call，而非 setTimeout） ——
+       计时器全局只许有一个：intro() 会在断点切换时被 matchMedia 重跑，
+       多出来的第二、第三个 interval 各有各的 idx，会把 is-active 加到错的图上，
+       表现就是「改一下窗口宽度，轮播开始乱跳」。 */
+    var carouselTimer = null;
     function startCarousel() {
       var imgs = Array.prototype.slice.call(document.querySelectorAll('.hero-img'));
-      if (imgs.length < 2) return;
+      if (imgs.length < 2 || carouselTimer) return;
       var idx = 0;
-      setInterval(function () {
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].classList.contains('is-active')) { idx = i; break; }
+      }
+      carouselTimer = setInterval(function () {
         if (document.hidden) return;
         imgs[idx].classList.remove('is-active');
         idx = (idx + 1) % imgs.length;
@@ -376,9 +388,13 @@ window.__motionStarted = true;
         /* 桌面悬停：平滑减速到停（gsap.com 式 timeScale，替代 CSS 硬暂停）；
            只有精确指针设备才有 hover，触屏自动跳过。重入时移除旧监听、
            换绑到新 loop，避免悬停减速作用在被杀掉的旧补间上 */
-        if (desk && box) {
+        if (box) {
           if (box.__marqueeHover) box.removeEventListener('mouseenter', box.__marqueeHover);
           if (box.__marqueeLeave) box.removeEventListener('mouseleave', box.__marqueeLeave);
+          box.__marqueeHover = null;
+          box.__marqueeLeave = null;
+        }
+        if (desk && box) {
           box.__marqueeHover = function () {
             gsap.to(loop, { timeScale: 0, duration: 0.5, ease: 'power2.out', overwrite: true });
           };
@@ -542,7 +558,10 @@ window.__motionStarted = true;
        ================================================================ */
     function clockFx() {
       var clock = document.querySelector('#clock[data-clock-flip]');
-      if (!clock) return;
+      /* 只绑一次：mm 重入会重跑这里，否则每切一次断点就多一个 500ms 计时器
+         和一个 visibilitychange 监听，数字会抖动好几遍 */
+      if (!clock || clock.dataset.clockFx === '1') return;
+      clock.dataset.clockFx = '1';
       var prev = clock.textContent;
       var timer = null;
       function tick() {
@@ -570,6 +589,28 @@ window.__motionStarted = true;
        响应式调度：桌面全量 / 移动端轻量（gsap.matchMedia 显式处理，
        减少动态场景在入口处已排除，不会走到这里）
        ================================================================ */
+
+    /* 断点切换时上一轮补间会被 revert，正在解码的文本可能停在半路
+       （满屏 ▓▒░#@），这里按 aria-label 里的原文把它们收尾。
+       否则那个 wordmark / 标题会一直显示乱码，直到下次触发解码。 */
+    function restoreScrambles() {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-scramble]'), function (el) {
+        if (el.dataset.scrambling !== '1') return;
+        var finalText = el.getAttribute('aria-label');
+        if (finalText) el.textContent = finalText;
+        delete el.dataset.scrambling;
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.hero-name[aria-label], .page-title[aria-label], .read-title[aria-label]'), function (el) {
+        var chars = el.querySelectorAll('.char');
+        var finalText = el.getAttribute('aria-label');
+        if (!chars.length || !finalText || finalText.length !== chars.length) return;
+        Array.prototype.forEach.call(chars, function (c, i) {
+          var want = finalText[i] === ' ' ? '\u00A0' : finalText[i];
+          if (c.textContent !== want) c.textContent = want;
+        });
+      });
+    }
+
     var mm = gsap.matchMedia();
     mm.add({
       desk: '(min-width: 48em) and (prefers-reduced-motion: no-preference)',
@@ -578,6 +619,8 @@ window.__motionStarted = true;
       var desk = ctx.conditions.desk;
       /* mm 重入（断点变化）时清掉上一轮的 hero 重解码计时器，防止双份 */
       if (heroRescramble) { clearInterval(heroRescramble); heroRescramble = null; }
+      /* revert 会把进行中的解码打断在半路，先收尾再重排 */
+      restoreScrambles();
       intro(desk);
       scrollFx(desk);
       marqueeFx(desk);

@@ -13,11 +13,20 @@ const fs = require('fs');
 const path = require('path');
 const root = __dirname;
 
+/* 读出 recite/list.js 里的 RECITE_FILES。
+   以前是直接 eval()：list.js 用的是 var，靠 sloppy 模式把变量漏到外层作用域，
+   哪天把它改成 const，构建就会报 "RECITE_FILES is not defined" 这种莫名其妙的错。
+   包成函数再 return，var / const / let 都稳。 */
+function loadReciteList() {
+  const src = fs.readFileSync(path.join(root, 'recite', 'list.js'), 'utf8');
+  return new Function(src + '\nreturn RECITE_FILES;')();
+}
+
 /* ================================================================
    模块一：recite
    ================================================================ */
 function buildRecite() {
-  eval(fs.readFileSync(path.join(root, 'recite', 'list.js'), 'utf8'));
+  const RECITE_FILES = loadReciteList();
 
   const out = {};
   let failed = false;
@@ -79,15 +88,33 @@ function parseTags(v) {
     .split(/[,，]/).map(s => s.trim()).filter(Boolean);
 }
 
+/* GitHub token：不认证每小时只有 60 次请求，抓二十几个项目跑两遍就全 403。
+   带 token 是 5000 次/小时。优先读环境变量，其次读项目根目录的 .github-token
+   （双击 build.bat 时没有环境变量，放文件最省事；该文件已在 .gitignore 里）。
+   没有 token 也能跑，只是容易被限额，失败的项目会沿用上次抓到的星数。 */
+function readGithubToken() {
+  const fromEnv = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (fromEnv && fromEnv.trim()) return fromEnv.trim();
+  try {
+    return fs.readFileSync(path.join(root, '.github-token'), 'utf8').trim();
+  } catch (err) {
+    return '';
+  }
+}
+
+const GITHUB_TOKEN = readGithubToken();
+
 async function fetchRepoMeta(repo) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);
   try {
+    const headers = {
+      'User-Agent': 'wencaleb-site-build',
+      'Accept': 'application/vnd.github+json'
+    };
+    if (GITHUB_TOKEN) headers['Authorization'] = 'Bearer ' + GITHUB_TOKEN;
     const res = await fetch('https://api.github.com/repos/' + repo, {
-      headers: {
-        'User-Agent': 'wencaleb-site-build',
-        'Accept': 'application/vnd.github+json'
-      },
+      headers: headers,
       signal: ctrl.signal
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -98,6 +125,20 @@ async function fetchRepoMeta(repo) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* 上一次构建的结果。md 里没手填 stars / language 时先拿它兜底：
+   一次抓取失败（403 / 断网）不该把已经抓到的星数从站点上抹掉。 */
+function loadPrevEntries() {
+  const map = new Map();
+  try {
+    const raw = fs.readFileSync(path.join(root, 'resources', 'data.js'), 'utf8');
+    const arr = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1));
+    arr.forEach(e => { if (e && e.id) map.set(e.id, e); });
+  } catch (err) {
+    /* 第一次构建、或者文件被手改坏了：当作没有缓存 */
+  }
+  return map;
 }
 
 async function buildResources() {
@@ -130,10 +171,23 @@ async function buildResources() {
     });
   }
 
+  /* 旧值兜底：md 里没写、上次抓到过的字段先复用，只有真的缺才去请求。
+     这既省限额，也保证「抓取失败时星数不会从站点上消失」。 */
+  const prev = loadPrevEntries();
+  entries.forEach(e => {
+    const old = prev.get(e.id);
+    if (!old || old.url !== e.url) return;   /* 链接换过了就别复用旧仓库的数据 */
+    if (e.stars === null && typeof old.stars === 'number') e.stars = old.stars;
+    if (!e.language && old.language) e.language = old.language;
+    if (!e.desc && old.desc) e.desc = old.desc;
+  });
+
   /* GitHub 元数据：只对缺字段的条目抓取，手填优先 */
   const need = entries.filter(e => e.type === 'github' && (e.stars === null || !e.language));
   if (need.length) {
-    console.log('抓取 GitHub 元数据（' + need.length + ' 个项目）…');
+    console.log('抓取 GitHub 元数据（' + need.length + ' 个项目' +
+      (GITHUB_TOKEN ? '，已带 token' : '，未认证 · 每小时 60 次') + '）…');
+    let limited = 0;
     await Promise.allSettled(need.map(async e => {
       const repo = (e.url.match(/github\.com\/([^\/\s]+)\/([^\/\s#?]+)/) || []).slice(1).join('/');
       if (!repo) return;
@@ -144,9 +198,22 @@ async function buildResources() {
         if (!e.desc && meta.ghDesc) e.desc = meta.ghDesc;
         console.log('[GH] ' + repo + (e.stars !== null ? '  ★ ' + e.stars : ''));
       } catch (err) {
-        console.log('[GH] ' + repo + '  抓取失败（' + err.message + '），跳过自动字段');
+        if (err.message === 'HTTP 403') {
+          limited++;
+          console.log('[GH] ' + repo + '  403（触发限额），沿用旧值');
+        } else {
+          console.log('[GH] ' + repo + '  抓取失败（' + err.message + '），沿用旧值');
+        }
       }
     }));
+    if (limited) {
+      console.log('');
+      console.log('  有 ' + limited + ' 个项目被 GitHub 限额挡下，已沿用上次抓到的星数。');
+      if (!GITHUB_TOKEN) {
+        console.log('  想彻底避开：设置环境变量 GITHUB_TOKEN，');
+        console.log('  或在项目根目录放一个 .github-token 文件（内容只写 token，额度 60 → 5000 次/小时）。');
+      }
+    }
   }
 
   /* 排序：添加日期倒序，同日按名称 */

@@ -34,7 +34,12 @@ const ask = q => new Promise(r => rl.question(q, a => r(a.trim())));
   const reason = await ask('推荐理由（可以写几句，回车跳过）：');
 
   const type = /github\.com/i.test(url) ? 'github' : 'site';
-  const added = new Date().toISOString().slice(0, 10);
+  /* 本地日期。用 toISOString() 取的是 UTC，北京时间 0:00–8:00 之间会记成前一天，
+     而站内其它地方（时钟 / 日期）都按 Asia/Shanghai 显示，两边会对不上。 */
+  const now = new Date();
+  const added = now.getFullYear() + '-' +
+    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0');
   const tags = tagsIn.split(/[,，]/).map(t => t.trim()).filter(Boolean);
 
   /* 文件名用名称，去掉非法字符；重名自动加 -2、-3 */

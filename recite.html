@@ -208,9 +208,11 @@
       .page-title { font-size: 15vw; }
       .page-note { max-width: 100%; }
       .res-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; }
-      .res-desc { grid-column: 1 / -1; }
-      .res-name { grid-column: 1; }
-      .res-url { grid-column: 2; }
+      /* 行号写死：DOM 顺序是「名称 / 描述 / 打开」，
+         只给列不写行的话，描述会先占掉第 2 行，链接被挤到第 3 行孤零零靠右 */
+      .res-name { grid-column: 1; grid-row: 1; }
+      .res-url { grid-column: 2; grid-row: 1; }
+      .res-desc { grid-column: 1 / -1; grid-row: 2; }
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
     }
   </style>
@@ -243,6 +245,7 @@
       <section class="group reveal">
         <h2 class="group-title">清单<span class="group-count nums" id="list-count"></span></h2>
         <ul class="group-list" id="list"><!-- 由 recite/list.js 渲染 --></ul>
+        <noscript><p class="res-desc" style="margin-top:1.5rem">清单由脚本渲染，需要打开 JavaScript 才能显示。</p></noscript>
       </section>
     </div>
   </main>
