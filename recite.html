@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site-ui.css">
+  <link rel="stylesheet" href="assets/css/system.css">
   <script>
     /* .js：功能开关；.motion：动效开关（减少动态时不加，页面默认全可见） */
     document.documentElement.classList.add('js');
@@ -22,107 +23,10 @@
   <script src="assets/vendor/lenis.min.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/cursor.js" defer></script>
+  <script src="assets/js/chrome.js" defer></script>
   <style>
-    :root {
-      --bg: #dedad3;
-      --surface: #d3cec6;
-      --ink: #0a0a0a;
-      --muted: #5c5852;
-      --accent: #256f82;
-      --accent-ink: #ffffff;
-      --on-dark: #dedad3;
-      --on-dark-muted: #b5b0a6;
-
-      --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-
-      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-      --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-      --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-      --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
-      --step-display: clamp(9.375rem, 19vw, 18.125rem);
-
-      --margin: 2rem;
-      --gutter: 2rem;
-      --section: clamp(5rem, 12vw, 13rem);
-      --radius: 0px;
-
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --t-press: 140ms;
-      --t-hover: 180ms;
-      --t-reveal: 750ms;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-text);
-      font-size: var(--step-body);
-      line-height: 1.5;
-      font-kerning: normal;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    h1, h2, h3, p, figure, ul, li { margin: 0; }
-    ul { padding: 0; list-style: none; }
-    img { display: block; max-width: 100%; }
-    a { color: inherit; }
-    ::selection { background: var(--accent); color: var(--accent-ink); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .nums { font-variant-numeric: tabular-nums; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-    .skip {
-      position: absolute; left: 1rem; top: -4rem; z-index: 10;
-      background: var(--ink); color: var(--bg);
-      padding: 0.6rem 1rem; font-size: var(--step-body); text-decoration: none;
-      transition: top var(--t-hover) var(--ease-out);
-    }
-    .skip:focus { top: 1rem; }
-
-    /* ---------- top bar ---------- */
-    .nav {
-      display: flex; justify-content: space-between; align-items: baseline;
-      padding: var(--margin);
-      background: var(--bg);
-    }
-    .nav-mark {
-      font-size: 1rem; font-weight: 500; letter-spacing: 0.01em;
-      color: var(--ink); text-decoration: none; cursor: pointer;
-    }
-    .nav-mark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .nav-links { display: flex; gap: 1.75rem; font-size: var(--step-body); }
-    .nav-links a { text-decoration: none; white-space: nowrap; }
-    .nav-links a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-
-    /* ---------- page head ---------- */
-    .page-head {
-      background: var(--bg);
-      padding: clamp(4rem, 10vw, 9rem) var(--margin) clamp(3rem, 7vw, 6rem);
-    }
-    .page-title {
-      font-family: var(--font-display);
-      font-size: clamp(4.5rem, 13.5vw, 12rem);
-      font-weight: 600;
-      line-height: 0.85;
-      letter-spacing: -0.04em;
-      margin-top: -1.25rem;
-      margin-bottom: -0.08em;
-    }
-    .page-sub {
-      margin-top: 1.25rem;
-      font-size: var(--step-lead);
-      color: var(--muted);
-    }
-    .page-note {
-      margin-top: 2.75rem;
-      font-size: var(--step-lead);
-      line-height: 1.4;
-      max-width: 26ch;
-    }
+    /* 本页只保留独有规则；通用部分见 assets/css/system.css */
+    .page-title { margin-top: -1.25rem; }
 
     /* ---------- list ---------- */
     .groups { background: var(--bg); padding-bottom: var(--section); }
@@ -153,37 +57,7 @@
     .res-url .arrow { color: var(--muted); }
     .res-url:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 
-    /* ---------- footer ---------- */
-    .footer {
-      position: relative; z-index: 1;
-      min-height: 100svh;
-      background: var(--ink);
-      color: var(--on-dark);
-      display: grid;
-      /* 两行全 auto（顶部 cols / 底部 marquee+legal），min-height 富余用
-         align-content:space-between 分布到行间。 */
-      grid-template-rows: auto auto;
-      align-content: space-between;
-      padding: var(--margin);
-    }
-    .footer-cols {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: 2rem;
-      align-content: start;
-    }
-    .footer-cols li { font-size: var(--step-body); line-height: 1.7; }
-    .footer-cols li + li { color: var(--on-dark-muted); }
-    .footer-cols li.footer-cols-label { color: var(--on-dark); font-weight: 500; }
-    .footer-cols a { text-decoration: none; }
-    .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .footer-clock { font-size: var(--step-body); }
-    .footer-bottom { align-self: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
-    .footer-legal {
-      font-size: var(--step-body);
-      color: var(--on-dark-muted);
-      max-width: 44ch;
-    }
+    /* ---------- footer：结构在 system.css，这里只留日期 ---------- */
     .footer-date {
       color: var(--on-dark-muted);
       font-size: var(--step-small);
@@ -204,8 +78,6 @@
 
     /* ---------- phone ---------- */
     @media (max-width: 48em) {
-      :root { --margin: 1.25rem; --gutter: 1.25rem; }
-      .page-title { font-size: 15vw; }
       .page-note { max-width: 100%; }
       .res-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; }
       /* 行号写死：DOM 顺序是「名称 / 描述 / 打开」，
@@ -213,6 +85,7 @@
       .res-name { grid-column: 1; grid-row: 1; }
       .res-url { grid-column: 2; grid-row: 1; }
       .res-desc { grid-column: 1 / -1; grid-row: 2; }
+      .res-url { padding-block: 0.35rem; }
       .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
     }
   </style>
@@ -230,15 +103,29 @@
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#recite">跳到内容</a>
 
-  <nav class="nav" aria-label="站内导航">
+  <nav class="nav nav--sticky" aria-label="站内导航">
     <a class="nav-mark" href="index.html" data-scramble data-scramble-duration="1.5">WenCaleb</a>
+    <div class="nav-links">
+      <a href="resources.html">资源</a>
+      <a href="recite.html" aria-current="page">背诵</a>
+    </div>
   </nav>
 
   <main id="recite">
     <section class="page-head">
-      <h1 class="page-title" data-motion="chars">RECITE</h1>
-      <p class="page-sub reveal">背诵</p>
-      <p class="page-note reveal">背下来的经文，<br>放在这里，常回来读。</p>
+      <div class="page-head-grid">
+        <div class="page-head-main">
+          <h1 class="page-title" data-motion="chars">RECITE</h1>
+          <p class="page-sub reveal">背诵</p>
+          <p class="page-note reveal">背下来的经文，<br>放在这里，常回来读。</p>
+        </div>
+        <div class="page-meta reveal" aria-label="背诵概览">
+          <p class="page-meta-row"><span>清单</span><b class="nums" id="meta-count">—</b></p>
+          <p class="page-meta-row"><span>版本</span><b>和合本</b></p>
+          <p class="page-meta-row"><span>阅读</span><b>支持抽背</b></p>
+          <p class="page-meta-row"><span>状态</span><b>持续增加</b></p>
+        </div>
+      </div>
     </section>
 
     <div class="groups">
@@ -257,6 +144,14 @@
           <li class="footer-cols-label">本站</li>
           <li>WenCaleb 的个人网站</li>
           <li>背诵清单陆续增加</li>
+        </ul>
+      </li>
+      <li class="reveal">
+        <ul>
+          <li class="footer-cols-label">导航</li>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="resources.html">资源</a></li>
+          <li><a href="#recite">回到顶部</a></li>
         </ul>
       </li>
       <li class="reveal">
@@ -323,6 +218,8 @@
         ul.appendChild(li);
       });
       document.getElementById('list-count').textContent = RECITE_FILES.length + ' 份';
+      var metaCount = document.getElementById('meta-count');
+      if (metaCount) metaCount.textContent = RECITE_FILES.length + ' 份';
 
       /* —— reveal 动效由 assets/js/motion.js 统一处理 —— */
 
@@ -338,9 +235,10 @@
         }
         if (date) {
           try {
-            date.textContent = now.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+            /* 窄屏页脚只有半列宽：带空格的短格式才不会溢出或被拆成两行 */
+            date.textContent = now.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'short' });
           } catch (err) {
-            date.textContent = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
+            date.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日';
           }
         }
       }

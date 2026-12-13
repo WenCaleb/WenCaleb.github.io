@@ -31,8 +31,8 @@ window.RESOURCES_DATA = [
       "企业应用"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 37989,
+    "language": "Python",
     "reason": "做企业职能适配可以直接参考，销售、法务、财务都有现成场景。"
   },
   {
@@ -65,8 +65,8 @@ window.RESOURCES_DATA = [
       "内容生成"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 30880,
+    "language": "Python",
     "reason": "从内容到成片一条龙，适合批量做短视频。"
   },
   {
@@ -77,8 +77,8 @@ window.RESOURCES_DATA = [
     "desc": "把任意文档直接转换成可编辑的原生 PPTX，生成的是 PowerPoint 而不是图片。",
     "tags": [],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 84239,
+    "language": "Python",
     "reason": "做 PPT 省事的工具：产出的是真能改的原生 PPTX，不是图片糊弄。"
   },
   {
@@ -94,8 +94,8 @@ window.RESOURCES_DATA = [
       "开源"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 12278,
+    "language": "TypeScript",
     "reason": "想自己掌控演示生成流程的话，这个开源方案能直接部署用。"
   },
   {
@@ -162,8 +162,8 @@ window.RESOURCES_DATA = [
       "检索"
     ],
     "added": "2026-11-30",
-    "stars": null,
-    "language": "",
+    "stars": 96292,
+    "language": "TypeScript",
     "reason": "给代码库或资料库做交互式梳理，边探索边提问，比干读文件快。"
   },
   {
@@ -196,8 +196,8 @@ window.RESOURCES_DATA = [
       "免费工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 119931,
+    "language": "Python",
     "reason": "需要社媒内容的 agent 任务用它替代付费 API，省一大笔钱，接入也简单。"
   },
   {
@@ -373,8 +373,8 @@ window.RESOURCES_DATA = [
       "配置管理"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 160817,
+    "language": "Rust",
     "reason": "可视化界面一键切换模型服务商，统一管控 MCP 服务与提示词，免除手动修改各类配置文件的繁琐操作"
   },
   {
@@ -444,8 +444,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 122736,
+    "language": "TypeScript",
     "reason": "解决代理“失忆”问题，项目越老上下文交接越顺，不用每次重讲一遍背景。"
   },
   {
@@ -512,8 +512,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 19329,
+    "language": "Ruby",
     "reason": "需要电子合同但又不想付 SaaS 钱的团队，自己部署一套即可。"
   },
   {
@@ -529,8 +529,8 @@ window.RESOURCES_DATA = [
       "AI"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 20650,
+    "language": "JavaScript",
     "reason": "系统了解 AI 编程入门的好材料，中文、免费、门槛低。"
   },
   {
@@ -563,8 +563,8 @@ window.RESOURCES_DATA = [
       "网络"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 59002,
+    "language": "Kotlin",
     "reason": "找成熟的代理工具就看这一个入口，清单维护多年、覆盖面全。"
   },
   {
@@ -598,8 +598,8 @@ window.RESOURCES_DATA = [
       "资源清单"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 17476,
+    "language": "Python",
     "reason": "做 AI 生图项目时直接抄现成提示词，API 调用示例也齐全。"
   },
   {
@@ -632,8 +632,8 @@ window.RESOURCES_DATA = [
       "Mac"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 25063,
+    "language": "Swift",
     "reason": "多家 AI 订阅都能在一个入口里派活，把已付费的订阅价值榨干。"
   },
   {
@@ -822,8 +822,8 @@ window.RESOURCES_DATA = [
       "思维模型"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 40336,
+    "language": "Python",
     "reason": "让 AI 模仿某个专家的思考方式做评审或写作，是很新也很实用的玩法，值得试。"
   },
   {
@@ -875,8 +875,8 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 232712,
+    "language": "TypeScript",
     "reason": "完全开源不绑定特定模型，支持本地大模型，终端交互体验优秀，适合 AI 辅助软件开发工作。"
   },
   {
@@ -928,8 +928,8 @@ window.RESOURCES_DATA = [
       "微软"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 142178,
+    "language": "C",
     "reason": "免费开源，内置窗口布局、颜色拾取、批量重命名等实用组件，显著增强Windows使用体验"
   },
   {
@@ -964,8 +964,8 @@ window.RESOURCES_DATA = [
       "开发工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 86474,
+    "language": "JavaScript",
     "reason": "大厂出品且结果可机读，能直接嵌进 CI 或代理工作流里给自己项目做定期安全体检。"
   },
   {
@@ -1002,8 +1002,8 @@ window.RESOURCES_DATA = [
       "工具"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 98721,
+    "language": "TypeScript",
     "reason": "功能齐全，数据本地处理不上传第三方服务器，支持 API 与流水线自动化，可私有部署保护文档隐私"
   },
   {
@@ -1139,8 +1139,8 @@ window.RESOURCES_DATA = [
       "开源"
     ],
     "added": "2026-11-25",
-    "stars": null,
-    "language": "",
+    "stars": 11078,
+    "language": "Python",
     "reason": "本地保存敏感数据，集成金融 AI 智能体，支持多模型接入，适合金融 AI 应用二次开发与量化研究。"
   },
   {

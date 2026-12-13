@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site-ui.css">
+  <link rel="stylesheet" href="assets/css/system.css">
   <script>
     /* .js：功能开关；.motion：动效开关（减少动态时不加，页面默认全可见） */
     document.documentElement.classList.add('js');
@@ -21,77 +22,9 @@
   <script src="assets/vendor/lenis.min.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/cursor.js" defer></script>
+  <script src="assets/js/chrome.js" defer></script>
   <style>
-    :root {
-      --bg: #dedad3;
-      --surface: #d3cec6;
-      --ink: #0a0a0a;
-      --muted: #5c5852;
-      --accent: #256f82;
-      --accent-ink: #ffffff;
-      --on-dark: #dedad3;
-      --on-dark-muted: #b5b0a6;
-
-      --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-
-      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-      --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-      --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-      --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
-
-      --margin: 2rem;
-      --section: clamp(5rem, 12vw, 13rem);
-      --radius: 0px;
-
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --t-hover: 180ms;
-      --t-reveal: 750ms;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-text);
-      font-size: var(--step-body);
-      line-height: 1.5;
-      font-kerning: normal;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    h1, h2, h3, p, figure, ul, li { margin: 0; }
-    ul { padding: 0; list-style: none; }
-    img { display: block; max-width: 100%; }
-    a { color: inherit; }
-    ::selection { background: var(--accent); color: var(--accent-ink); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .nums { font-variant-numeric: tabular-nums; }
-
-    .skip {
-      position: absolute; left: 1rem; top: -4rem; z-index: 10;
-      background: var(--ink); color: var(--bg);
-      padding: 0.6rem 1rem; font-size: var(--step-body); text-decoration: none;
-      transition: top var(--t-hover) var(--ease-out);
-    }
-    .skip:focus { top: 1rem; }
-
-    /* ---------- top bar ---------- */
-    .nav {
-      display: flex; justify-content: space-between; align-items: baseline;
-      padding: var(--margin);
-      background: var(--bg);
-    }
-    .nav-mark {
-      font-size: 1rem; font-weight: 500; letter-spacing: 0.01em;
-      color: var(--ink); text-decoration: none; cursor: pointer;
-    }
-    .nav-mark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .nav-links { display: flex; gap: 1.75rem; font-size: var(--step-body); }
-    .nav-links a { text-decoration: none; white-space: nowrap; }
-    .nav-links a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+    /* 通用令牌 / 基础 / 导航 / 页脚见 assets/css/system.css，这里只留阅读页自己的东西 */
 
     /* ---------- reading ---------- */
     .read-head { padding: clamp(3rem, 8vw, 7rem) var(--margin) 0; }
@@ -192,33 +125,7 @@
       .nf-foot { align-items: flex-start; }
     }
 
-    /* ---------- footer ---------- */
-    .footer {
-      position: relative; z-index: 1;
-      background: var(--ink);
-      color: var(--on-dark);
-      display: grid;
-      grid-template-rows: auto auto;
-      row-gap: clamp(4rem, 10vw, 9rem);
-      padding: var(--margin);
-    }
-    .footer-cols {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 2rem;
-      align-content: start;
-    }
-    .footer-cols li { font-size: var(--step-body); line-height: 1.7; }
-    .footer-cols li + li { color: var(--on-dark-muted); }
-    .footer-cols li.footer-cols-label { color: var(--on-dark); font-weight: 500; }
-    .footer-cols a { text-decoration: none; }
-    .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .footer-bottom { align-self: end; }
-    .footer-legal {
-      font-size: var(--step-body);
-      color: var(--on-dark-muted);
-      max-width: 44ch;
-    }
+    /* ---------- footer：结构在 system.css，这里只留日期 ---------- */
     .footer-date {
       color: var(--on-dark-muted);
       font-size: var(--step-small);
@@ -230,17 +137,18 @@
     .char-wrap { display: inline-block; overflow: hidden; vertical-align: bottom; }
     .motion .char { display: inline-block; transform: translateY(115%); }
 
-    /* 降级：GSAP 失败 / 脚本未启动 → 一切可见 */
-    .motion-off .reveal, .motion-off .char { opacity: 1 !important; transform: none !important; }
-
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
     }
 
     /* ---------- phone ---------- */
     @media (max-width: 48em) {
-      :root { --margin: 1.25rem; }
-      .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
+      /* 手机上一行放不下「品牌 + 背诵 + 两个操作」：
+         品牌独占一行，导航靠左、操作靠右，挤在一行会连成「WenCaleb背诵」 */
+      .nav { flex-wrap: wrap; row-gap: 0.5rem; column-gap: 1rem; }
+      .nav-mark { flex: 1 0 100%; }
+      .nav-links { order: 2; gap: 1.25rem; }
+      .nav-actions { order: 3; margin-left: auto; gap: 1.25rem; }
     }
 
     /* ---------- quiz（抽背 / 考考自己） ---------- */
@@ -498,8 +406,14 @@
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#read">跳到内容</a>
 
-  <nav class="nav" aria-label="站内导航">
+  <nav class="nav nav--sticky" aria-label="站内导航">
     <a class="nav-mark" href="index.html" data-scramble data-scramble-duration="1.5">WenCaleb</a>
+    <div class="nav-links">
+      <!-- 这一页是某一份清单的正文，不是清单目录：
+           不加 aria-current（否则下划线常亮，像"当前页"），
+           标签用"清单"表示"回到清单目录"，比"背诵"更不容易和正文标题混。 -->
+      <a href="recite.html">清单</a>
+    </div>
     <div class="nav-actions">
       <button type="button" class="nav-action" id="qz-draw">抽背</button>
       <button type="button" class="nav-action" id="qz-exam">考考自己</button>
@@ -559,7 +473,7 @@
       <li class="reveal">
         <ul>
           <li class="footer-cols-label">导航</li>
-          <li><a href="recite.html">背诵</a></li>
+          <li><a href="recite.html">清单</a></li>
         </ul>
       </li>
       <li class="reveal">
@@ -721,9 +635,10 @@
         }
         if (date) {
           try {
-            date.textContent = now.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+            /* 窄屏页脚只有半列宽：带空格的短格式才不会溢出或被拆成两行 */
+            date.textContent = now.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', weekday: 'short' });
           } catch (err) {
-            date.textContent = now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate();
+            date.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日';
           }
         }
       }

@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site-ui.css">
+  <link rel="stylesheet" href="assets/css/system.css">
   <script>
     /* .js：功能开关；.motion：动效开关（减少动态时不加，页面默认全可见） */
     document.documentElement.classList.add('js');
@@ -22,17 +23,10 @@
   <script src="assets/vendor/lenis.min.js" defer></script>
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/cursor.js" defer></script>
+  <script src="assets/js/chrome.js" defer></script>
   <style>
+    /* 本页只保留独有的令牌；通用部分见 assets/css/system.css */
     :root {
-      --bg: #dedad3;
-      --surface: #d3cec6;
-      --surface-hover: #c9c4ba;
-      --ink: #0a0a0a;
-      --muted: #5c5852;
-      --accent: #256f82;
-      --accent-ink: #ffffff;
-      --on-dark: #dedad3;
-      --on-dark-muted: #b5b0a6;
       /* 卡片用偏冷的灰绿色，和暖米色背景拉开距离，但仍呼应主题色 */
       --card-surface: #c8d3d0;
       --card-hover: #bcc9c6;
@@ -40,94 +34,11 @@
       /* 卡片内的次要文字：--muted 打在卡片底上只有 3.99:1（低于 4.5 的 AA 线），
          所以卡片里的灰字单独给一个更深的变量，语义绑定背景而不是全局复用 */
       --card-muted: #4d4a44;
-
-      --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-
-      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-      --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-      --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-      --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
-      --step-display: clamp(9.375rem, 19vw, 18.125rem);
-
-      --margin: 2rem;
-      --gutter: 2rem;
-      --section: clamp(5rem, 12vw, 13rem);
-      --radius: 0px;
-
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --t-press: 140ms;
-      --t-hover: 180ms;
-      --t-reveal: 750ms;
     }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-text);
-      font-size: var(--step-body);
-      line-height: 1.5;
-      font-kerning: normal;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    h1, h2, h3, p, figure, ul, li { margin: 0; }
-    ul { padding: 0; list-style: none; }
-    img { display: block; max-width: 100%; }
-    a { color: inherit; }
-    ::selection { background: var(--accent); color: var(--accent-ink); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .nums { font-variant-numeric: tabular-nums; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-    .skip {
-      position: absolute; left: 1rem; top: -4rem; z-index: 10;
-      background: var(--ink); color: var(--bg);
-      padding: 0.6rem 1rem; font-size: var(--step-body); text-decoration: none;
-      transition: top var(--t-hover) var(--ease-out);
-    }
-    .skip:focus { top: 1rem; }
-
-    /* ---------- top bar：纯文本条，与背诵页同款极简 ---------- */
-    .nav {
-      display: flex; justify-content: space-between; align-items: baseline;
-      padding: var(--margin);
-      background: var(--bg);
-    }
-    .nav-mark {
-      font-size: 1rem; font-weight: 500; letter-spacing: 0.01em;
-      color: var(--ink); text-decoration: none; cursor: pointer;
-    }
-    .nav-mark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 
     /* ---------- 页头：大标题 + 检索 + 筛选 ---------- */
-    .page-head {
-      background: var(--bg);
-      padding: clamp(4rem, 10vw, 9rem) var(--margin) clamp(3rem, 6vw, 5rem);
-    }
-    .page-title {
-      font-family: var(--font-display);
-      font-size: clamp(4.5rem, 13.5vw, 12rem);
-      font-weight: 600;
-      line-height: 0.85;
-      letter-spacing: -0.04em;
-      margin-top: -1.25rem;
-      margin-bottom: -0.08em;
-    }
-    .page-sub {
-      margin-top: 1.25rem;
-      font-size: var(--step-lead);
-      color: var(--muted);
-    }
-    .page-note {
-      margin-top: 2.5rem;
-      font-size: var(--step-lead);
-      line-height: 1.4;
-      max-width: 26ch;
-    }
+    .page-title { margin-top: -1.25rem; }
+    .page-note { max-width: 30ch; }
 
     .searchbar {
       margin-top: 2.75rem;
@@ -219,7 +130,7 @@
     .page-action {
       display: none;
       align-items: center;
-      margin-top: 2.75rem;
+      margin-top: 0;
       min-height: 2.9rem; padding: 0 1.25rem;
       background: var(--ink); color: var(--bg);
       border: none; cursor: pointer;
@@ -379,37 +290,32 @@
       filter: grayscale(1) contrast(1.05);
     }
 
-    /* ---------- footer ---------- */
-    .footer {
-      position: relative; z-index: 1;
-      min-height: 100svh;
-      background: var(--ink);
-      color: var(--on-dark);
-      display: grid;
-      /* 两行全 auto（顶部 cols / 底部 marquee+legal），min-height 富余用
-         align-content:space-between 分布到行间。 */
-      grid-template-rows: auto auto;
-      align-content: space-between;
-      padding: var(--margin);
+    /* ---------- 工具条：随机 + 视图切换 ---------- */
+    .page-tools {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--sp-3); flex-wrap: wrap;
+      margin-top: 1.75rem;
     }
-    .footer-cols {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 2rem;
-      align-content: start;
+
+    /* ---------- 列表视图 ----------
+       86 条资源用 cover flow 一次只能看一张，找东西全靠记忆。
+       列表是同一份数据、同一套筛选的第二种读法：一屏十几条，适合扫。 */
+    .res-list { padding: 0 var(--margin) var(--section); }
+    .res-list .list-desc { max-width: 68ch; }
+    body[data-view="list"] .cards,
+    body[data-view="list"] .cf-hud { display: none !important; }
+    body[data-view="cards"] .res-list { display: none; }
+    .res-list .badge {
+      display: inline-block;
+      margin-left: 0.5rem;
+      padding: 0.1rem 0.4rem;
+      font-size: var(--step-micro);
+      color: var(--muted);
+      box-shadow: inset 0 0 0 1px var(--hairline);
+      vertical-align: 0.15em;
     }
-    .footer-cols li { font-size: var(--step-body); line-height: 1.7; }
-    .footer-cols li + li { color: var(--on-dark-muted); }
-    .footer-cols li.footer-cols-label { color: var(--on-dark); font-weight: 500; }
-    .footer-cols a { text-decoration: none; }
-    .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .footer-clock { font-size: var(--step-body); }
-    .footer-bottom { align-self: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
-    .footer-legal {
-      font-size: var(--step-body);
-      color: var(--on-dark-muted);
-      max-width: 44ch;
-    }
+
+    /* ---------- footer：结构样式在 system.css ---------- */
 
     /* ---------- motion（GSAP 接管；.motion 缺失时页面默认全可见） ---------- */
     .motion .reveal { opacity: 0; transform: translateY(28px); }
@@ -455,21 +361,41 @@
   <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#res">跳到内容</a>
 
-  <nav class="nav" aria-label="站内导航">
+  <nav class="nav nav--sticky" aria-label="站内导航">
     <a class="nav-mark" href="index.html" data-scramble data-scramble-duration="1.5">WenCaleb</a>
+    <div class="nav-links">
+      <a href="resources.html" aria-current="page">资源</a>
+      <a href="recite.html">背诵</a>
+    </div>
   </nav>
 
   <main id="res">
     <section class="page-head">
-      <h1 class="page-title" data-motion="chars">RESOURCES</h1>
-      <p class="page-sub reveal">资源</p>
-      <p class="page-note reveal">我攒下的好东西，可搜、可筛。<br>遇到新的，随手记一笔。</p>
+      <div class="page-head-grid">
+        <div class="page-head-main">
+          <h1 class="page-title" data-motion="chars">RESOURCES</h1>
+          <p class="page-sub reveal">资源</p>
+          <p class="page-note reveal">我攒下的好东西，可搜、可筛。<br>遇到新的，随手记一笔。</p>
+        </div>
+        <div class="page-meta reveal" aria-label="资源概览">
+          <p class="page-meta-row"><span>全部</span><b class="nums" id="meta-total">—</b></p>
+          <p class="page-meta-row"><span>网址</span><b class="nums" id="meta-sites">—</b></p>
+          <p class="page-meta-row"><span>GitHub 项目</span><b class="nums" id="meta-repos">—</b></p>
+          <p class="page-meta-row"><span>最近更新</span><b class="nums" id="meta-updated">—</b></p>
+        </div>
+      </div>
       <div class="searchbar reveal">
         <input id="q" type="search" placeholder="搜名字、描述、标签…" autocomplete="off" spellcheck="false" aria-label="搜索资源" title="按 / 快速聚焦">
         <span class="count nums" id="count" aria-live="polite"></span>
       </div>
       <div class="chips reveal" id="chips" role="group" aria-label="筛选"></div>
-      <button class="page-action reveal" id="random-go" data-magnet type="button">随机去一个<span aria-hidden="true"> ↗</span></button>
+      <div class="page-tools reveal">
+        <button class="page-action" id="random-go" data-magnet type="button">随机去一个<span aria-hidden="true"> ↗</span></button>
+        <div class="seg" role="group" aria-label="显示方式">
+          <button type="button" id="view-cards" aria-pressed="true">卡片</button>
+          <button type="button" id="view-list" aria-pressed="false">列表</button>
+        </div>
+      </div>
       <noscript>
         <p class="page-note" style="margin-top:2rem">列表需要打开 JavaScript 才能显示。</p>
       </noscript>
@@ -484,6 +410,7 @@
       </div>
       <span class="cf-hint">拖动卡片切换 · 点击中间卡片打开</span>
     </div>
+    <div class="res-list" id="res-list" aria-label="资源列表"></div>
     <div class="empty" id="empty" hidden>没找到。换个词试试，或者 <button type="button" id="clear">清掉所有筛选</button>。</div>
     <div class="build-hint" id="build-hint" hidden>资源数据还没生成：双击网站文件夹里的 <strong>build.bat</strong>，再刷新这个页面。</div>
 
@@ -558,6 +485,7 @@
       var countEl = document.getElementById('count');
       var chipsEl = document.getElementById('chips');
       var qInput = document.getElementById('q');
+      var listEl = document.getElementById('res-list');
 
       if (!DATA || !DATA.length) {
         hint.hidden = false;
@@ -586,6 +514,17 @@
         var tagList = Object.keys(tagCount).sort(function (a, b) {
           return tagCount[b] - tagCount[a] || a.localeCompare(b, 'zh');
         });
+
+        /* —— 页头概览：数字从数据里算，不手写 —— */
+        (function fillMeta() {
+          var latest = '';
+          DATA.forEach(function (e) { if (e.added && e.added > latest) latest = e.added; });
+          function set(id, v) { var n = document.getElementById(id); if (n) n.textContent = v; }
+          set('meta-total', DATA.length);
+          set('meta-sites', typeCount.site || 0);
+          set('meta-repos', typeCount.github || 0);
+          set('meta-updated', latest || '—');
+        })();
 
         var TYPE_LABEL = { all: '全部', site: '网址', github: 'GitHub 项目' };
 
@@ -815,6 +754,9 @@
         }, { passive: true });
         window.addEventListener('resize', measureLens);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureLens);
+        /* 字体替换后 chip 宽度会变：轨道是否可滚动要重算，否则右端会硬切一半 */
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateRail);
+        window.addEventListener('load', updateRail);
 
         /* —— Cover Flow 引擎：位置是连续量，卡片变换按位置线性映射 —— */
         var cfCards = [];
@@ -1057,6 +999,33 @@
           return a;
         }
 
+        /* —— 列表行：同一份数据的「扫读」形态 —— */
+        function row(e, i) {
+          var a = el('a', 'list-row');
+          a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
+          a.appendChild(el('span', 'list-index nums', String(i + 1).padStart(2, '0')));
+
+          var main = el('div', 'list-main');
+          var name = el('h2', 'list-name', e.name);
+          name.appendChild(el('span', 'badge', e.type === 'github' ? 'GitHub' : '网址'));
+          main.appendChild(name);
+          if (e.desc) main.appendChild(el('p', 'list-desc', e.desc));
+          if (e.tags && e.tags.length) {
+            var tags = el('p', 'list-tags');
+            e.tags.forEach(function (t) { tags.appendChild(el('span', null, '#' + t)); });
+            main.appendChild(tags);
+          }
+          a.appendChild(main);
+
+          var side = el('div', 'list-side');
+          if (e.added) side.appendChild(el('span', 'nums', e.added));
+          if (e.stars !== null && e.stars !== undefined) side.appendChild(el('span', 'nums', '★ ' + fmtStars(e.stars)));
+          if (e.language) side.appendChild(el('span', null, e.language));
+          side.appendChild(el('span', 'arrow', '↗'));
+          a.appendChild(side);
+          return a;
+        }
+
         function renderList() {
           var list = state.q ? fuse.search(state.q).map(function (r) { return r.item; }) : DATA.slice();
           if (state.type !== 'all') {
@@ -1083,6 +1052,14 @@
           empty.hidden = !none;
           grid.style.display = none ? 'none' : '';
           cfHud.hidden = none;
+
+          /* 列表视图同步渲染：切换是瞬时的，不用等下一次筛选 */
+          listEl.innerHTML = '';
+          if (list.length) {
+            var box = el('div', 'list');
+            list.forEach(function (e, i) { box.appendChild(row(e, i)); });
+            listEl.appendChild(box);
+          }
         }
 
         /* —— 搜索框：防抖 + / 聚焦 + Esc 清空 —— */
@@ -1110,6 +1087,22 @@
           qInput.value = ''; state.q = ''; state.type = 'all'; state.tags = [];
           renderChips(); renderList();
         });
+
+        /* —— 视图切换：卡片 / 列表（记住上次选择） —— */
+        var viewCards = document.getElementById('view-cards');
+        var viewList = document.getElementById('view-list');
+        function setView(v) {
+          document.body.setAttribute('data-view', v);
+          viewCards.setAttribute('aria-pressed', String(v === 'cards'));
+          viewList.setAttribute('aria-pressed', String(v === 'list'));
+          try { localStorage.setItem('res-view', v); } catch (err) {}
+          if (v === 'cards') { measure(); layout(); }
+        }
+        viewCards.addEventListener('click', function () { setView('cards'); });
+        viewList.addEventListener('click', function () { setView('list'); });
+        var savedView = null;
+        try { savedView = localStorage.getItem('res-view'); } catch (err) {}
+        setView(savedView === 'list' ? 'list' : 'cards');
 
         /* —— 随机去一个（保留原有彩蛋） —— */
         document.getElementById('random-go').addEventListener('click', function () {

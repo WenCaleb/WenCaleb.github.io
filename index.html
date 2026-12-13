@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site-ui.css">
+  <link rel="stylesheet" href="assets/css/system.css">
   <script>
     /* .js：功能开关（随机按钮等）；.motion：动效开关（减少动态时不加，页面默认全可见） */
     document.documentElement.classList.add('js');
@@ -23,68 +24,15 @@
   <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/cursor.js" defer></script>
   <style>
+    /* 本页只保留独有的令牌与规则；共用部分见 assets/css/system.css */
     :root {
-      --bg: #dedad3;
-      --surface: #d3cec6;
-      --ink: #0a0a0a;
-      --muted: #5c5852;
-      --accent: #256f82;
-      --accent-ink: #ffffff;
-      --on-dark: #dedad3;
-      --on-dark-muted: #b5b0a6;
-
-      --font-display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-text: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-
-      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-      --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-      --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-      --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
-      /* cqw = 容器宽（= 视口 − 两侧 margin），不是视口宽。
-         名字是「单行撑满」的排版块，字号必须相对真正可用的宽度算，
-         否则 margin 会被算进去，窄屏必然溢出。 */
-      --step-display: clamp(9.375rem, 19cqw, 18.125rem);
-
-      --margin: 2rem;
-      --gutter: 2rem;
-      --section: clamp(5rem, 12vw, 13rem);
-      --radius: 0px;
-
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --t-press: 140ms;
-      --t-hover: 180ms;
-      --t-reveal: 750ms;
+      /* 首屏整块是深色：body 底色跟着走，避免滚动越界时露出米色 */
+      --page-bg: var(--ink);
     }
+    body { background: var(--page-bg); }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--ink);
-      color: var(--ink);
-      font-family: var(--font-text);
-      font-size: var(--step-body);
-      line-height: 1.5;
-      font-kerning: normal;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    h1, h2, h3, p, figure, ul, li { margin: 0; }
-    ul { padding: 0; list-style: none; }
-    img { display: block; max-width: 100%; }
-    a { color: inherit; }
-    ::selection { background: var(--accent); color: var(--accent-ink); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .nums { font-variant-numeric: tabular-nums; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-    .skip {
-      position: absolute; left: 1rem; top: -4rem; z-index: 10;
-      background: var(--bg); color: var(--ink);
-      padding: 0.6rem 1rem; font-size: var(--step-body); text-decoration: none;
-      transition: top var(--t-hover) var(--ease-out);
-    }
-    .skip:focus { top: 1rem; }
+    /* 首屏是深色：跳转链接用浅底深字，聚焦时才看得见 */
+    .skip { background: var(--bg); color: var(--ink); }
 
     /* ---------- hero ---------- */
     .hero {
@@ -119,15 +67,31 @@
       position: absolute; inset: 0;
       background: linear-gradient(to top, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.5) 100%); /* taste-skill-ignore: neutral scrim over photo, the one sanctioned exception */
     }
+    /* 顶部再压一层：照片上沿经常是亮的，白色导航字会糊进去。
+       只压上面 40%，不影响画面主体。 */
+    .hero-scrim-top {
+      position: absolute; inset: 0 0 auto 0; height: 42%;
+      background: linear-gradient(to bottom, rgba(10, 10, 10, 0.62) 0%, rgba(10, 10, 10, 0.28) 45%, rgba(10, 10, 10, 0) 100%);
+      pointer-events: none;
+    }
     .hero-top { position: relative; padding: var(--margin); }
     .hero-nav {
       position: absolute; top: var(--margin); right: var(--margin);
       z-index: 2;
-      display: flex; gap: 1.75rem;
+      display: flex; align-items: center; gap: 1.75rem;
       font-size: var(--step-body);
     }
-    .hero-nav a { color: #ffffff; text-decoration: none; white-space: nowrap; }
-    .hero-nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+    .hero-nav a {
+      color: #ffffff; text-decoration: none; white-space: nowrap;
+      position: relative; padding-block: 0.25rem;
+    }
+    .hero-nav a::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+      height: 1px; background: currentColor;
+      transform: scaleX(0); transform-origin: right;
+      transition: transform 300ms var(--ease-out);
+    }
+    .hero-nav a:hover::after { transform: scaleX(1); transform-origin: left; }
     .hero-card {
       display: grid;
       justify-items: start;
@@ -158,22 +122,28 @@
     .hero-bottom { position: relative; padding: var(--margin); container-type: inline-size; }
     .hero-name {
       font-family: var(--font-display);
-      font-size: var(--step-display);
+      font-size: var(--step-mega);
       font-weight: 600;
       line-height: 0.82;
       letter-spacing: -0.04em;
       text-align: center;
       white-space: nowrap;
-      /* -0.14em 会让字形墨迹压过视口底边被浏览器裁掉；
-         -0.1em 保留"贴底"的观感，同时留出与两侧一致的光学余量 */
-      margin-bottom: -0.1em;
+      /* line-height 0.82 让字形墨迹本来就溢出行盒，再加负 margin 会被视口底边裁掉。
+         留 0：既保留"贴底"的观感，也不切字。 */
+      margin-bottom: 0;
     }
 
     /* ---------- links section ---------- */
     .links {
       position: relative; z-index: 1;
       background: var(--bg);
-      padding: var(--section) var(--margin);
+      padding: clamp(4rem, 9vw, 8rem) var(--margin);
+    }
+    .links-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+      column-gap: var(--gutter);
+      align-items: end;
     }
     .sec-display {
       font-family: var(--font-display);
@@ -183,22 +153,23 @@
       letter-spacing: -0.04em;
     }
     .links-sub {
-      margin-top: 1.5rem;
       font-size: var(--step-lead);
       line-height: 1.35;
+      padding-bottom: 0.5rem;
     }
+    /* 图文两栏：左图 4:5 竖幅，右侧表格行高均分到与图同高，
+       两栏底边对齐，中间不再留一块说不清用途的空地。 */
     .links-body {
       display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--gutter);
-      margin-top: 4.5rem;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      column-gap: clamp(2rem, 5vw, 5rem);
+      margin-top: clamp(2.5rem, 5vw, 4rem);
+      align-items: stretch;
     }
     .links-photo {
-      grid-column: 1 / 5;
-      grid-row: 1;
-      align-self: end;
       position: relative;
-      width: 22vw;
+      margin: 0;
+      width: 100%;
     }
     .links-photo .mat {
       position: absolute;
@@ -208,34 +179,44 @@
     }
     .links-photo img {
       position: relative;
-      width: 100%; height: auto;
+      width: 100%; height: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
       filter: grayscale(1) contrast(1.05);
     }
     /* 揭幕动画会把内图放大到 1.18 倍，必须由 picture 裁掉溢出，
        否则窄屏右对齐时会把页面撑出横向滚动条 */
-    .links-photo picture { display: block; overflow: hidden; }
+    .links-photo picture { display: block; overflow: hidden; height: 100%; }
     .links-address {
-      grid-column: 7 / 13;
-      grid-row: 1;
+      display: flex; flex-direction: column;
+      min-width: 0;
     }
     .links-naming {
-      margin-bottom: 2.25rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid rgba(10, 10, 10, 0.16);
-      font-size: 0.75rem; font-weight: 500;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--hairline-strong);
+      font-size: var(--step-micro); font-weight: 500;
       letter-spacing: 0.22em; text-transform: uppercase;
       color: var(--muted);
     }
     .links-table {
+      flex: 1;
       display: grid;
-      row-gap: 2.25rem;
+      grid-auto-rows: 1fr;
     }
     .row {
       display: grid;
-      grid-template-columns: 30% minmax(0, 1fr) auto;
-      align-items: baseline;
-      column-gap: 1.5rem;
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 1.25rem;
+      border-bottom: 1px solid var(--hairline);
       font-size: var(--step-body);
+      padding-block: 1.1rem;
+    }
+    .row-kind { color: var(--muted); font-size: var(--step-small); }
+    .links-foot {
+      padding-top: 1.25rem;
+      font-size: var(--step-small);
+      color: var(--muted);
     }
     .row-value { text-align: right; text-decoration: none; white-space: nowrap; }
     .row-value .arrow { color: var(--muted); }
@@ -265,37 +246,7 @@
       filter: grayscale(1) contrast(1.05);
     }
 
-    /* ---------- footer ---------- */
-    .footer {
-      position: relative; z-index: 1;
-      min-height: 100svh;
-      background: var(--ink);
-      color: var(--on-dark);
-      display: grid;
-      /* 两行全 auto（顶部 cols / 底部 marquee+legal），min-height 富余用
-         align-content:space-between 分布到行间。 */
-      grid-template-rows: auto auto;
-      align-content: space-between;
-      padding: var(--margin);
-    }
-    .footer-cols {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 2rem;
-      align-content: start;
-    }
-    .footer-cols li { font-size: var(--step-body); line-height: 1.7; }
-    .footer-cols li + li { color: var(--on-dark-muted); }
-    .footer-cols li.footer-cols-label { color: var(--on-dark); font-weight: 500; }
-    .footer-cols a { text-decoration: none; }
-    .footer-cols a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-    .footer-clock { font-size: var(--step-body); }
-    .footer-bottom { align-self: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
-    .footer-legal {
-      font-size: var(--step-body);
-      color: var(--on-dark-muted);
-      max-width: 44ch;
-    }
+    /* ---------- footer：结构样式在 system.css ---------- */
 
     /* ---------- motion（GSAP 接管；.motion 缺失时页面默认全可见） ---------- */
     .preloader {
@@ -339,23 +290,32 @@
 
     /* ---------- phone ---------- */
     @media (max-width: 48em) {
-      :root { --margin: 1.25rem; --gutter: 1.25rem; }
       .hero-name { font-size: 21cqw; }
-      .hero-card { padding: 1.25rem 1.4rem; gap: 1rem; margin-top: 3rem; }
+      .hero-card { padding: 1.25rem 1.4rem; gap: 1rem; margin-top: 4rem; }
       .hero-note { max-width: 16ch; }
       .hero-action { padding: 0 1rem; min-height: 2.6rem; }
-      .links { padding-block: calc(var(--section) * 0.7); }
+      .links { padding-block: clamp(3rem, 12vw, 4.5rem); }
+      .links-head { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; }
       .sec-display { font-size: clamp(3.25rem, 16vw, 6rem); }
-      .links-body { margin-top: 4rem; grid-template-columns: minmax(0, 1fr); row-gap: 3rem; }
-      .links-photo { grid-column: 1; grid-row: 2; width: 60%; justify-self: end; }
-      .links-address { grid-column: 1; grid-row: 1; }
-      .links-naming { margin-bottom: 1.5rem; }
-      .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; }
-      .row-kind { grid-column: 1 / -1; }
-      .row-place { grid-column: 1; }
-      .row-value { grid-column: 2; }
+      .links-sub { padding-bottom: 0; }
+      .links-body { grid-template-columns: minmax(0, 1fr); row-gap: 2.5rem; margin-top: 2.5rem; }
+      .links-address { order: 1; }
+      .links-photo { order: 2; width: 74%; justify-self: end; }
+      .links-table { grid-auto-rows: auto; }
+      /* 手机上三列挤在一行会把「WenJaper」和「访问…」贴在一起，
+         改成两行：上行 类别 + 名称，下行 动作。 */
+      .row {
+        grid-template-columns: 3.25rem minmax(0, 1fr);
+        row-gap: 0.3rem;
+        padding-block: 1rem;
+        column-gap: 0.75rem;
+        align-items: baseline;
+      }
+      .row-kind { grid-column: 1; grid-row: 1; }
+      .row-place { grid-column: 2; grid-row: 1; }
+      .row-value { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+      .links-foot { padding-top: 1rem; }
       .band img { height: 56svh; }
-      .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
     }
   </style>
   <noscript><style>.skeleton { display: none; }</style></noscript>
@@ -398,9 +358,11 @@
       </picture>
     </div>
     <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-scrim-top" aria-hidden="true"></div>
 
     <nav class="hero-nav reveal" aria-label="站内导航">
       <a href="resources.html">资源</a>
+      <a href="recite.html">背诵</a>
     </nav>
 
     <div class="hero-top">
@@ -418,14 +380,16 @@
 
   <main>
     <section class="links" id="links">
-      <h2 class="sec-display"><span class="line-mask"><span class="line">LINKS</span></span></h2>
-      <p class="links-sub reveal">我在网上的地址，<br>只有一个，但都是真的</p>
+      <div class="links-head">
+        <h2 class="sec-display"><span class="line-mask"><span class="line">LINKS</span></span></h2>
+        <p class="links-sub reveal">我在网上的地址，<br>只有一个，但都是真的</p>
+      </div>
       <div class="links-body">
         <figure class="links-photo img-reveal">
           <span class="mat" aria-hidden="true"></span>
           <picture>
-            <source type="image/avif" srcset="assets/insert-1-480w.avif 480w, assets/insert-1-768w.avif 768w, assets/insert-1-1000w.avif 1000w" sizes="(max-width: 48em) 60vw, 22vw">
-            <source type="image/webp" srcset="assets/insert-1-480w.webp 480w, assets/insert-1-768w.webp 768w, assets/insert-1-1000w.webp 1000w" sizes="(max-width: 48em) 60vw, 22vw">
+            <source type="image/avif" srcset="assets/insert-1-480w.avif 480w, assets/insert-1-768w.avif 768w, assets/insert-1-1000w.avif 1000w" sizes="(max-width: 48em) 74vw, 36vw">
+            <source type="image/webp" srcset="assets/insert-1-480w.webp 480w, assets/insert-1-768w.webp 768w, assets/insert-1-1000w.webp 1000w" sizes="(max-width: 48em) 74vw, 36vw">
             <img src="assets/insert-1.jpg" alt="一座教堂内部的拱顶与高窗" width="1000" height="1250" loading="lazy" decoding="async">
           </picture>
         </figure>
@@ -453,6 +417,7 @@
             <a class="row-value" href="mailto:2099302138@qq.com" data-copy="2099302138@qq.com" title="点击复制邮箱地址">2099302138@qq.com<span class="arrow" aria-hidden="true"> <svg class="copy-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="copied-label" role="status">已复制</span></a>
           </li>
           </ul>
+          <p class="links-foot reveal">四个入口，都能走通。邮件那个点一下就能复制。</p>
         </div>
       </div>
     </section>
