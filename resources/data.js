@@ -2,6 +2,22 @@
    资源在 resources/ 文件夹，一条一个 md；或用 add.bat 添加。 */
 window.RESOURCES_DATA = [
   {
+    "id": "alun‑travel‑plan",
+    "name": "alun‑travel‑plan",
+    "type": "github",
+    "url": "https://github.com/jiealun/alun-travel-plan",
+    "desc": "旅行计划规划SKILL",
+    "tags": [
+      "旅行",
+      "计划",
+      "SKILL"
+    ],
+    "added": "2027-01-02",
+    "stars": 2,
+    "language": "Python",
+    "reason": "一款用于制作、管理旅行出行计划的开源 Web 项目，可以方便地规划行程安排，适合做旅游路线规划使用。"
+  },
+  {
     "id": "jcode",
     "name": "JCode",
     "type": "github",
