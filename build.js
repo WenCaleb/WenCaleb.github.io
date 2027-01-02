@@ -13,30 +13,61 @@ const fs = require('fs');
 const path = require('path');
 const root = __dirname;
 
-/* 读出 recite/list.js 里的 RECITE_FILES。
-   以前是直接 eval()：list.js 用的是 var，靠 sloppy 模式把变量漏到外层作用域，
-   哪天把它改成 const，构建就会报 "RECITE_FILES is not defined" 这种莫名其妙的错。
-   包成函数再 return，var / const / let 都稳。 */
-function loadReciteList() {
-  const src = fs.readFileSync(path.join(root, 'recite', 'list.js'), 'utf8');
-  return new Function(src + '\nreturn RECITE_FILES;')();
-}
-
 /* ================================================================
    模块一：recite
    ================================================================ */
+
+/* recite/list.js 现在只是「可选的自定义表」：可以给某份 md 覆盖标题/说明。
+   也兼容旧的 RECITE_FILES 写法。清单本身由 recite/*.md 自动发现，
+   不再依赖任何人手工登记——加 md 就是全部步骤。 */
+function loadReciteMeta() {
+  try {
+    const src = fs.readFileSync(path.join(root, 'recite', 'list.js'), 'utf8');
+    return new Function(src + '\nreturn (typeof RECITE_META !== "undefined" ? RECITE_META : (typeof RECITE_FILES !== "undefined" ? RECITE_FILES : []));')() || [];
+  } catch (err) {
+    return [];
+  }
+}
+
+/* 没有自定义标题时，从文件名推导：version_Memorization_2027.md → 2027 背诵清单 */
+function reciteMetaFromName(file) {
+  const base = path.basename(file, '.md');
+  const m = base.match(/(?:19|20)\d{2}/);
+  if (m) return { title: m[0] + ' 背诵清单', desc: '全年要背的经文 · 和合本' };
+  const name = base.replace(/^version[_-]?/i, '').replace(/[_-]+/g, ' ').trim();
+  return { title: name || base, desc: '' };
+}
+
 function buildRecite() {
-  const RECITE_FILES = loadReciteList();
+  const dir = path.join(root, 'recite');
+  const mdFiles = fs.readdirSync(dir)
+    .filter(f => f.endsWith('.md'))
+    .sort((a, b) => a.localeCompare(b, 'en'));
+
+  const overrides = new Map();
+  loadReciteMeta().forEach(item => {
+    if (item && item.file) overrides.set(item.file.replace(/\\/g, '/'), item);
+  });
 
   const out = {};
+  const files = [];
   let failed = false;
 
-  for (const item of RECITE_FILES) {
-    const p = path.join(root, item.file);
+  for (const name of mdFiles) {
+    const rel = 'recite/' + name;
+    const p = path.join(dir, name);
     try {
       let t = fs.readFileSync(p, 'utf8');
       t = t.replace(/^\uFEFF/, '');
+      let fm = {};
       if (t.slice(0, 3) === '---') {
+        const fmMatch = t.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+        if (fmMatch) {
+          fmMatch[1].split(/\r?\n/).forEach(line => {
+            const km = line.match(/^([A-Za-z_]+):\s*(.*)$/);
+            if (km) fm[km[1].toLowerCase()] = km[2].trim();
+          });
+        }
         t = t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
       }
       t = t.split(/\r?\n/)
@@ -44,26 +75,45 @@ function buildRecite() {
         .join('\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim() + '\n';
-      out[item.file] = t;
+      out[rel] = t;
+
+      const auto = reciteMetaFromName(rel);
+      const ov = overrides.get(rel) || {};
+      files.push({
+        title: ov.title || fm.title || auto.title,
+        desc: ov.desc || fm.desc || auto.desc,
+        file: rel
+      });
+
       const verses = (t.match(/^##\s/gm) || []).length;
-      console.log('[OK] ' + item.file + '  ' + verses + ' sections');
+      console.log('[OK] ' + rel + '  ' + verses + ' sections');
     } catch (err) {
       failed = true;
-      console.log('[MISS] ' + item.file + '  文件不存在，检查 recite/list.js 里登记的路径');
+      console.log('[MISS] ' + rel + '  读取失败：' + err.message);
     }
   }
 
+  if (!mdFiles.length) {
+    console.log('[WARN] recite/ 里没有找到任何 .md 清单');
+  }
   if (failed) {
     console.log('recite 构建未完成，请先解决上面的 [MISS]');
     process.exit(1);
   }
 
-  const json = JSON.stringify(out, null, 2).replace(/<\//g, '<\\/');
+  /* 自定义表里登记过、但目录里不存在的文件才提醒；多出来的 md 会自动入库 */
+  overrides.forEach((item, file) => {
+    if (!out[file]) console.log('[WARN] recite/list.js 登记的 ' + file + ' 在 recite/ 里不存在，已忽略');
+  });
+
+  const dataJson = JSON.stringify(out, null, 2).replace(/<\//g, '<\\/');
+  const listJson = JSON.stringify(files, null, 2).replace(/<\//g, '<\\/');
   fs.writeFileSync(path.join(root, 'recite', 'data.js'),
     '/* 本文件由 build.bat 自动生成，不要手改。\n' +
     '   改 recite/ 里的 md，然后重新双击 build.bat。 */\n' +
-    'window.RECITE_DATA = ' + json + ';\n', 'utf8');
-  console.log('已生成 recite/data.js');
+    'window.RECITE_FILES = ' + listJson + ';\n' +
+    'window.RECITE_DATA = ' + dataJson + ';\n', 'utf8');
+  console.log('已生成 recite/data.js（' + files.length + ' 份清单）');
 }
 
 /* ================================================================

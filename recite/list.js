@@ -1,13 +1,14 @@
 /* ================================================================
-   ★ 背诵栏目数据 ★
+   ★ 背诵清单（可选的自定义表）★
 
-   以后加新清单，两步：
-     1. 把 md 文件放进 recite/ 文件夹
-     2. 在下面照样式加一条（file 写相对于网站根目录的路径）
+   现在加新清单只需要一步：
+     把 md 文件放进 recite/ 文件夹，然后双击 build.bat / deploy.bat。
 
-   阅读页会自动删掉 md 里的 Obsidian 双链行和开头
-   的 frontmatter，所以直接从 Obsidian 复制过来就能用。
+   build.js 会自动发现 recite/ 下所有 .md 并生成清单列表，
+   标题/说明默认从文件名推导（version_Memorization_2027.md → 2027 背诵清单）。
+
+   只有想给某一份自定义标题、说明时，才在这里加一条覆盖：
    ================================================================ */
-var RECITE_FILES = [
-  { title: "2026 背诵清单", desc: "全年要背的经文 · 和合本", file: "recite/version_Memorization_2026.md" }
+var RECITE_META = [
+  { file: "recite/version_Memorization_2026.md", title: "2026 背诵清单", desc: "全年要背的经文 · 和合本" }
 ];

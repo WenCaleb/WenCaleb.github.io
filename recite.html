@@ -131,7 +131,7 @@
     <div class="groups">
       <section class="group reveal">
         <h2 class="group-title">清单<span class="group-count nums" id="list-count"></span></h2>
-        <ul class="group-list" id="list"><!-- 由 recite/list.js 渲染 --></ul>
+        <ul class="group-list" id="list"><!-- 由 recite/data.js 生成并渲染 --></ul>
         <noscript><p class="res-desc" style="margin-top:1.5rem">清单由脚本渲染，需要打开 JavaScript 才能显示。</p></noscript>
       </section>
     </div>
@@ -185,10 +185,10 @@
     </div>
   </footer>
 
-  <script src="recite/list.js"></script>
+  <script src="recite/data.js"></script>
   <script>
     (function () {
-      /* —— 渲染清单列表 —— */
+      /* —— 渲染清单列表（清单由 build.js 扫描 recite/*.md 生成在 data.js 里） —— */
       var ul = document.getElementById('list');
       RECITE_FILES.forEach(function (item, i) {
         var li = document.createElement('li');
